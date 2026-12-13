@@ -87,6 +87,12 @@ private fun FlipClockRoot(
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     var settings by remember { mutableStateOf(repository.load()) }
+
+    // Pomodoro state
+    var pomoPhase by remember { mutableStateOf(PomodoroPhase.FOCUS) }
+    var pomoRunning by remember { mutableStateOf(false) }
+    var pomoRemainingSeconds by remember { mutableIntStateOf(settings.pomodoroFocusMinutes * 60) }
+
     fun updateSettings(updated: ClockSettings) {
         val focusChanged = updated.pomodoroFocusMinutes != settings.pomodoroFocusMinutes
         settings = updated
@@ -144,11 +150,6 @@ private fun FlipClockRoot(
             delay(200L)
         }
     }
-
-    // Pomodoro state
-    var pomoPhase by remember { mutableStateOf(PomodoroPhase.FOCUS) }
-    var pomoRunning by remember { mutableStateOf(false) }
-    var pomoRemainingSeconds by remember { mutableIntStateOf(settings.pomodoroFocusMinutes * 60) }
 
     LaunchedEffect(pomoRunning, pomoPhase) {
         if (!pomoRunning) return@LaunchedEffect
