@@ -55,6 +55,9 @@ fun ClockScreen(
                 vertical = if (isLandscape) 20.dp else 28.dp
             )
     ) {
+        val boxMaxWidth = maxWidth
+        val boxMaxHeight = maxHeight
+
         if (amPmText != null) {
             Text(
                 text = amPmText,
@@ -72,13 +75,13 @@ fun ClockScreen(
         }
 
         if (isLandscape) {
-            val pairWidth = min(maxWidth * 0.36f, 250.dp)
-            val pairHeight = min(maxHeight * 0.72f, 260.dp)
+            val pairWidth = min(boxMaxWidth * 0.36f, 250.dp)
+            val pairHeight = min(boxMaxHeight * 0.72f, 260.dp)
             val fontSize = scaledSp(pairHeight)
 
             Row(
                 modifier = Modifier.align(Alignment.Center),
-                horizontalArrangement = Arrangement.spacedBy(min(maxWidth * 0.08f, 64.dp)),
+                horizontalArrangement = Arrangement.spacedBy(min(boxMaxWidth * 0.08f, 64.dp)),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 FlipDigitPair(
@@ -105,13 +108,13 @@ fun ClockScreen(
                 )
             }
         } else {
-            val pairWidth = min(maxWidth * 0.68f, 260.dp)
-            val pairHeight = min(maxHeight * 0.32f, 240.dp)
+            val pairWidth = min(boxMaxWidth * 0.68f, 260.dp)
+            val pairHeight = min(boxMaxHeight * 0.32f, 240.dp)
             val fontSize = scaledSp(pairHeight)
 
             Column(
                 modifier = Modifier.align(Alignment.Center),
-                verticalArrangement = Arrangement.spacedBy(min(maxHeight * 0.05f, 36.dp)),
+                verticalArrangement = Arrangement.spacedBy(min(boxMaxHeight * 0.05f, 36.dp)),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 FlipDigitPair(
@@ -272,6 +275,9 @@ private fun TimerModeLayout(
                 vertical = if (isLandscape) 16.dp else 28.dp
             )
     ) {
+        val boxMaxWidth = maxWidth
+        val boxMaxHeight = maxHeight
+
         if (isLandscape) {
             Column(
                 modifier = Modifier
@@ -288,15 +294,15 @@ private fun TimerModeLayout(
                 )
             }
 
-            val pairWidth = min(maxWidth * 0.30f, 220.dp)
-            val pairHeight = min(maxHeight * 0.68f, 235.dp)
+            val pairWidth = min(boxMaxWidth * 0.30f, 220.dp)
+            val pairHeight = min(boxMaxHeight * 0.68f, 235.dp)
             val fontSize = scaledSp(pairHeight)
 
             Row(
                 modifier = Modifier
                     .align(Alignment.Center)
                     .padding(end = 56.dp),
-                horizontalArrangement = Arrangement.spacedBy(min(maxWidth * 0.06f, 44.dp)),
+                horizontalArrangement = Arrangement.spacedBy(min(boxMaxWidth * 0.06f, 44.dp)),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 FlipDigitPair(
@@ -362,13 +368,13 @@ private fun TimerModeLayout(
                     )
                 }
 
-                val pairWidth = min(maxWidth * 0.64f, 240.dp)
-                val pairHeight = min(maxHeight * 0.28f, 210.dp)
+                val pairWidth = min(boxMaxWidth * 0.64f, 240.dp)
+                val pairHeight = min(boxMaxHeight * 0.28f, 210.dp)
                 val fontSize = scaledSp(pairHeight)
 
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(min(maxHeight * 0.04f, 28.dp))
+                    verticalArrangement = Arrangement.spacedBy(min(boxMaxHeight * 0.04f, 28.dp))
                 ) {
                     FlipDigitPair(
                         value = topOrLeftValue,
