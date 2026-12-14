@@ -1,0 +1,12 @@
+# Web preview build & dependencies
+node_modules/
+dist/
+
+# Android & Gradle build outputs
+.gradle/
+app/build/
+build/
+local.properties
+*.apk
+.kotlin/
+.DS_Store

@@ -1,0 +1,5 @@
+{
+  "name": "Flip Clock",
+  "description": "Minimalist pure-black OLED Flip Clock, Pomodoro Timer, and Stopwatch — live browser preview paired with the Android app.",
+  "requestFramePermissions": []
+}
