@@ -238,7 +238,7 @@ export const FlipDigitPair: React.FC<FlipDigitPairProps> = ({
           backgroundColor={backgroundColor}
           visuals={visuals}
           animateFlip={animateFlip}
-          width={Math.round(cardWidth * 1.06)}
+          width={Math.round(cardWidth)}
           height={cardHeight}
           fontSize={fontSize}
           splitThickness={splitThickness}
@@ -250,8 +250,8 @@ export const FlipDigitPair: React.FC<FlipDigitPairProps> = ({
   }
 
   const chars = value.split('');
-  const gap = Math.max(2, Math.round(cardWidth * 0.06));
-  const singleWidth = cardWidth / 2;
+  const gap = Math.max(2, Math.round(cardWidth * 0.055));
+  const singleWidth = Math.max(1, (cardWidth - gap * Math.max(0, chars.length - 1)) / Math.max(1, chars.length));
   const radius = Math.min(
     visuals.cornerRadiusMax,
     Math.max(6, Math.round(cardHeight * 0.09))

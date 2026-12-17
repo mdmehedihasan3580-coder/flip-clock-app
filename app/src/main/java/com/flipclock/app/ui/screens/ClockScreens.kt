@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -66,19 +67,16 @@ fun ClockScreen(
         val boxMaxWidth = maxWidth
         val boxMaxHeight = maxHeight
 
-        if (amPmText != null) {
+        if (isLandscape && amPmText != null) {
             Text(
                 text = amPmText,
                 color = metaColor,
-                fontSize = if (isLandscape) 22.sp else 26.sp,
+                fontSize = 22.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 1.2.sp,
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(
-                        start = 8.dp,
-                        top = if (isLandscape) 10.dp else 24.dp
-                    )
+                    .padding(start = 8.dp, top = 10.dp)
             )
         }
 
@@ -91,16 +89,18 @@ fun ClockScreen(
                 letterSpacing = 2.sp,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = if (isLandscape) 14.dp else 30.dp)
+                    .padding(top = if (isLandscape) 14.dp else 28.dp)
             )
         }
 
         if (isLandscape) {
             if (settings.showSeconds) {
                 val gap = min(boxMaxWidth * 0.022f, 16.dp).coerceAtLeast(6.dp)
-                val pairWidth = min((boxMaxWidth - gap * 4 - 22.dp) / 3.25f, 205.dp)
-                val pairHeight = min(min(boxMaxHeight * 0.72f, pairWidth * 1.24f), 240.dp)
-                val fontSize = scaledSp(min(pairHeight, pairWidth * 0.92f))
+                val cardSize = min(
+                    (boxMaxWidth - gap * 4 - 22.dp) / 3.25f,
+                    min(boxMaxHeight * 0.68f, 210.dp)
+                )
+                val fontSize = scaledSp(cardSize, 0.76f)
 
                 Row(
                     modifier = Modifier.align(Alignment.Center),
@@ -113,8 +113,8 @@ fun ClockScreen(
                         backgroundColor = bgColor,
                         showCardBacking = settings.showCardBacking,
                         animateFlip = settings.flipAnimationEnabled,
-                        cardWidth = pairWidth,
-                        cardHeight = pairHeight,
+                        cardWidth = cardSize,
+                        cardHeight = cardSize,
                         fontSize = fontSize,
                         clockTheme = settings.clockTheme,
                         cardStyle = settings.cardStyle,
@@ -122,15 +122,15 @@ fun ClockScreen(
                         splitThickness = 4.dp,
                         onFlip = onDigitFlip
                     )
-                    FlipColonDots(atmosphere = atmosphere, cardHeight = pairHeight)
+                    FlipColonDots(atmosphere = atmosphere, cardHeight = cardSize)
                     FlipDigitPair(
                         value = minuteText,
                         digitColor = digitColor,
                         backgroundColor = bgColor,
                         showCardBacking = settings.showCardBacking,
                         animateFlip = settings.flipAnimationEnabled,
-                        cardWidth = pairWidth,
-                        cardHeight = pairHeight,
+                        cardWidth = cardSize,
+                        cardHeight = cardSize,
                         fontSize = fontSize,
                         clockTheme = settings.clockTheme,
                         cardStyle = settings.cardStyle,
@@ -138,15 +138,15 @@ fun ClockScreen(
                         splitThickness = 4.dp,
                         onFlip = onDigitFlip
                     )
-                    FlipColonDots(atmosphere = atmosphere, cardHeight = pairHeight)
+                    FlipColonDots(atmosphere = atmosphere, cardHeight = cardSize)
                     FlipDigitPair(
                         value = secondText,
                         digitColor = digitColor,
                         backgroundColor = bgColor,
                         showCardBacking = settings.showCardBacking,
                         animateFlip = settings.flipAnimationEnabled,
-                        cardWidth = pairWidth,
-                        cardHeight = pairHeight,
+                        cardWidth = cardSize,
+                        cardHeight = cardSize,
                         fontSize = fontSize,
                         clockTheme = settings.clockTheme,
                         cardStyle = settings.cardStyle,
@@ -157,9 +157,11 @@ fun ClockScreen(
                 }
             } else {
                 val gap = min(boxMaxWidth * 0.036f, 28.dp).coerceAtLeast(10.dp)
-                val pairWidth = min((boxMaxWidth - gap * 2 - 18.dp) * 0.36f, 245.dp)
-                val pairHeight = min(boxMaxHeight * 0.72f, 260.dp)
-                val fontSize = scaledSp(min(pairHeight, pairWidth * 0.92f))
+                val cardSize = min(
+                    (boxMaxWidth - gap * 2 - 18.dp) * 0.36f,
+                    min(boxMaxHeight * 0.72f, 245.dp)
+                )
+                val fontSize = scaledSp(cardSize, 0.76f)
 
                 Row(
                     modifier = Modifier.align(Alignment.Center),
@@ -172,8 +174,8 @@ fun ClockScreen(
                         backgroundColor = bgColor,
                         showCardBacking = settings.showCardBacking,
                         animateFlip = settings.flipAnimationEnabled,
-                        cardWidth = pairWidth,
-                        cardHeight = pairHeight,
+                        cardWidth = cardSize,
+                        cardHeight = cardSize,
                         fontSize = fontSize,
                         clockTheme = settings.clockTheme,
                         cardStyle = settings.cardStyle,
@@ -181,15 +183,15 @@ fun ClockScreen(
                         splitThickness = 4.dp,
                         onFlip = onDigitFlip
                     )
-                    FlipColonDots(atmosphere = atmosphere, cardHeight = pairHeight)
+                    FlipColonDots(atmosphere = atmosphere, cardHeight = cardSize)
                     FlipDigitPair(
                         value = minuteText,
                         digitColor = digitColor,
                         backgroundColor = bgColor,
                         showCardBacking = settings.showCardBacking,
                         animateFlip = settings.flipAnimationEnabled,
-                        cardWidth = pairWidth,
-                        cardHeight = pairHeight,
+                        cardWidth = cardSize,
+                        cardHeight = cardSize,
                         fontSize = fontSize,
                         clockTheme = settings.clockTheme,
                         cardStyle = settings.cardStyle,
@@ -200,23 +202,37 @@ fun ClockScreen(
                 }
             }
         } else {
-            val pairWidth = min(boxMaxWidth * 0.68f, 260.dp)
-            val pairHeight = min(boxMaxHeight * 0.32f, 240.dp)
-            val fontSize = scaledSp(min(pairHeight, pairWidth * 0.92f))
+            val cardSize = min(min(boxMaxWidth * 0.62f, boxMaxHeight * 0.29f), 240.dp)
+            val fontSize = scaledSp(cardSize, 0.76f)
+            val pairGap = min(boxMaxHeight * 0.042f, 30.dp)
+            val groupWidth = min(boxMaxWidth, cardSize + 24.dp)
 
             Column(
-                modifier = Modifier.align(Alignment.Center),
-                verticalArrangement = Arrangement.spacedBy(min(boxMaxHeight * 0.05f, 36.dp)),
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .width(groupWidth),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                if (amPmText != null) {
+                    Text(
+                        text = amPmText,
+                        color = metaColor,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 1.2.sp,
+                        modifier = Modifier
+                            .align(Alignment.Start)
+                            .padding(bottom = 10.dp)
+                    )
+                }
                 FlipDigitPair(
                     value = hourText,
                     digitColor = digitColor,
                     backgroundColor = bgColor,
                     showCardBacking = settings.showCardBacking,
                     animateFlip = settings.flipAnimationEnabled,
-                    cardWidth = pairWidth,
-                    cardHeight = pairHeight,
+                    cardWidth = cardSize,
+                    cardHeight = cardSize,
                     fontSize = fontSize,
                     clockTheme = settings.clockTheme,
                     cardStyle = settings.cardStyle,
@@ -224,14 +240,15 @@ fun ClockScreen(
                     splitThickness = 4.dp,
                     onFlip = onDigitFlip
                 )
+                Spacer(modifier = Modifier.height(pairGap))
                 FlipDigitPair(
                     value = minuteText,
                     digitColor = digitColor,
                     backgroundColor = bgColor,
                     showCardBacking = settings.showCardBacking,
                     animateFlip = settings.flipAnimationEnabled,
-                    cardWidth = pairWidth,
-                    cardHeight = pairHeight,
+                    cardWidth = cardSize,
+                    cardHeight = cardSize,
                     fontSize = fontSize,
                     clockTheme = settings.clockTheme,
                     cardStyle = settings.cardStyle,
@@ -239,28 +256,27 @@ fun ClockScreen(
                     splitThickness = 4.dp,
                     onFlip = onDigitFlip
                 )
-            }
-
-            if (settings.showSeconds) {
-                val secHeight = 36.dp
-                FlipDigitPair(
-                    value = secondText,
-                    digitColor = digitColor,
-                    backgroundColor = bgColor,
-                    showCardBacking = settings.showCardBacking,
-                    animateFlip = settings.flipAnimationEnabled,
-                    cardWidth = 46.dp,
-                    cardHeight = secHeight,
-                    fontSize = scaledSp(secHeight, 0.80f),
-                    clockTheme = settings.clockTheme,
-                    cardStyle = settings.cardStyle,
-                    digitFont = settings.digitFont,
-                    splitThickness = 2.dp,
-                    onFlip = onDigitFlip,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 18.dp, bottom = 16.dp)
-                )
+                if (settings.showSeconds) {
+                    val secSize = 40.dp
+                    FlipDigitPair(
+                        value = secondText,
+                        digitColor = digitColor,
+                        backgroundColor = bgColor,
+                        showCardBacking = settings.showCardBacking,
+                        animateFlip = settings.flipAnimationEnabled,
+                        cardWidth = secSize,
+                        cardHeight = secSize,
+                        fontSize = scaledSp(secSize, 0.72f),
+                        clockTheme = settings.clockTheme,
+                        cardStyle = settings.cardStyle,
+                        digitFont = settings.digitFont,
+                        splitThickness = 2.dp,
+                        onFlip = onDigitFlip,
+                        modifier = Modifier
+                            .align(Alignment.End)
+                            .padding(top = 12.dp)
+                    )
+                }
             }
         }
     }
@@ -420,9 +436,11 @@ private fun TimerModeLayout(
             val sideClearance = 76.dp
             val digitsAreaWidth = (boxMaxWidth - sideClearance * 2).coerceAtLeast(200.dp)
             val gap = min(digitsAreaWidth * 0.02f, 14.dp).coerceAtLeast(5.dp)
-            val pairWidth = min((digitsAreaWidth - gap * 4 - 20.dp) / 3.25f, 185.dp)
-            val pairHeight = min(min(boxMaxHeight * 0.64f, pairWidth * 1.24f), 220.dp)
-            val fontSize = scaledSp(min(pairHeight, pairWidth * 0.92f))
+            val cardSize = min(
+                (digitsAreaWidth - gap * 4 - 20.dp) / 3.25f,
+                min(boxMaxHeight * 0.64f, 195.dp)
+            )
+            val fontSize = scaledSp(cardSize, 0.76f)
 
             Row(
                 modifier = Modifier.align(Alignment.Center),
@@ -435,8 +453,8 @@ private fun TimerModeLayout(
                     backgroundColor = bgColor,
                     showCardBacking = settings.showCardBacking,
                     animateFlip = settings.flipAnimationEnabled,
-                    cardWidth = pairWidth,
-                    cardHeight = pairHeight,
+                    cardWidth = cardSize,
+                    cardHeight = cardSize,
                     fontSize = fontSize,
                     clockTheme = settings.clockTheme,
                     cardStyle = settings.cardStyle,
@@ -444,15 +462,15 @@ private fun TimerModeLayout(
                     splitThickness = 4.dp,
                     onFlip = onDigitFlip
                 )
-                FlipColonDots(atmosphere = atmosphere, cardHeight = pairHeight)
+                FlipColonDots(atmosphere = atmosphere, cardHeight = cardSize)
                 FlipDigitPair(
                     value = secondValue,
                     digitColor = digitColor,
                     backgroundColor = bgColor,
                     showCardBacking = settings.showCardBacking,
                     animateFlip = settings.flipAnimationEnabled,
-                    cardWidth = pairWidth,
-                    cardHeight = pairHeight,
+                    cardWidth = cardSize,
+                    cardHeight = cardSize,
                     fontSize = fontSize,
                     clockTheme = settings.clockTheme,
                     cardStyle = settings.cardStyle,
@@ -460,15 +478,15 @@ private fun TimerModeLayout(
                     splitThickness = 4.dp,
                     onFlip = onDigitFlip
                 )
-                FlipColonDots(atmosphere = atmosphere, cardHeight = pairHeight)
+                FlipColonDots(atmosphere = atmosphere, cardHeight = cardSize)
                 FlipDigitPair(
                     value = thirdValue,
                     digitColor = digitColor,
                     backgroundColor = bgColor,
                     showCardBacking = settings.showCardBacking,
                     animateFlip = settings.flipAnimationEnabled,
-                    cardWidth = pairWidth,
-                    cardHeight = pairHeight,
+                    cardWidth = cardSize,
+                    cardHeight = cardSize,
                     fontSize = fontSize,
                     clockTheme = settings.clockTheme,
                     cardStyle = settings.cardStyle,
@@ -514,14 +532,17 @@ private fun TimerModeLayout(
                 )
             }
 
-            val pairWidth = min(boxMaxWidth * 0.62f, 235.dp)
-            val pairHeight = min(boxMaxHeight * 0.255f, 195.dp)
-            val fontSize = scaledSp(min(pairHeight, pairWidth * 0.92f))
+            val cardSize = min(min(boxMaxWidth * 0.56f, boxMaxHeight * 0.24f), 192.dp)
+            val fontSize = scaledSp(cardSize, 0.76f)
+            val pairGap = min(boxMaxHeight * 0.032f, 22.dp)
+            val groupWidth = min(boxMaxWidth, cardSize + 24.dp)
+            val secSize = 40.dp
 
             Column(
-                modifier = Modifier.align(Alignment.Center),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(min(boxMaxHeight * 0.036f, 24.dp))
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .width(groupWidth),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 FlipDigitPair(
                     value = firstValue,
@@ -529,8 +550,24 @@ private fun TimerModeLayout(
                     backgroundColor = bgColor,
                     showCardBacking = settings.showCardBacking,
                     animateFlip = settings.flipAnimationEnabled,
-                    cardWidth = pairWidth,
-                    cardHeight = pairHeight,
+                    cardWidth = cardSize,
+                    cardHeight = cardSize,
+                    fontSize = fontSize,
+                    clockTheme = settings.clockTheme,
+                    cardStyle = settings.cardStyle,
+                    digitFont = settings.digitFont,
+                    splitThickness = 4.dp,
+                    onFlip = onDigitFlip
+                )
+                Spacer(modifier = Modifier.height(pairGap))
+                FlipDigitPair(
+                    value = secondValue,
+                    digitColor = digitColor,
+                    backgroundColor = bgColor,
+                    showCardBacking = settings.showCardBacking,
+                    animateFlip = settings.flipAnimationEnabled,
+                    cardWidth = cardSize,
+                    cardHeight = cardSize,
                     fontSize = fontSize,
                     clockTheme = settings.clockTheme,
                     cardStyle = settings.cardStyle,
@@ -539,19 +576,22 @@ private fun TimerModeLayout(
                     onFlip = onDigitFlip
                 )
                 FlipDigitPair(
-                    value = secondValue,
+                    value = thirdValue,
                     digitColor = digitColor,
                     backgroundColor = bgColor,
                     showCardBacking = settings.showCardBacking,
                     animateFlip = settings.flipAnimationEnabled,
-                    cardWidth = pairWidth,
-                    cardHeight = pairHeight,
-                    fontSize = fontSize,
+                    cardWidth = secSize,
+                    cardHeight = secSize,
+                    fontSize = scaledSp(secSize, 0.72f),
                     clockTheme = settings.clockTheme,
                     cardStyle = settings.cardStyle,
                     digitFont = settings.digitFont,
-                    splitThickness = 4.dp,
-                    onFlip = onDigitFlip
+                    splitThickness = 2.dp,
+                    onFlip = onDigitFlip,
+                    modifier = Modifier
+                        .align(Alignment.End)
+                        .padding(top = 10.dp)
                 )
             }
 
@@ -566,26 +606,6 @@ private fun TimerModeLayout(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 18.dp)
-            )
-
-            val secHeight = 36.dp
-            FlipDigitPair(
-                value = thirdValue,
-                digitColor = digitColor,
-                backgroundColor = bgColor,
-                showCardBacking = settings.showCardBacking,
-                animateFlip = settings.flipAnimationEnabled,
-                cardWidth = 46.dp,
-                cardHeight = secHeight,
-                fontSize = scaledSp(secHeight, 0.80f),
-                clockTheme = settings.clockTheme,
-                cardStyle = settings.cardStyle,
-                digitFont = settings.digitFont,
-                splitThickness = 2.dp,
-                onFlip = onDigitFlip,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 6.dp, bottom = 20.dp)
             )
         }
     }

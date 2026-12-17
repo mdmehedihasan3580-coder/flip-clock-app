@@ -644,9 +644,9 @@ fun SettingsSheet(
                                         backgroundColor = Color(previewAtm.splitSeamArgb),
                                         showCardBacking = settings.showCardBacking,
                                         animateFlip = false,
-                                        cardWidth = 62.dp,
-                                        cardHeight = 70.dp,
-                                        fontSize = 50.sp,
+                                        cardWidth = 68.dp,
+                                        cardHeight = 68.dp,
+                                        fontSize = 48.sp,
                                         clockTheme = settings.clockTheme,
                                         cardStyle = settings.cardStyle,
                                         digitFont = settings.digitFont,
@@ -654,7 +654,7 @@ fun SettingsSheet(
                                     )
                                     FlipColonDots(
                                         atmosphere = previewAtm,
-                                        cardHeight = 70.dp
+                                        cardHeight = 68.dp
                                     )
                                     FlipDigitPair(
                                         value = "29",
@@ -662,9 +662,9 @@ fun SettingsSheet(
                                         backgroundColor = Color(previewAtm.splitSeamArgb),
                                         showCardBacking = settings.showCardBacking,
                                         animateFlip = false,
-                                        cardWidth = 62.dp,
-                                        cardHeight = 70.dp,
-                                        fontSize = 50.sp,
+                                        cardWidth = 68.dp,
+                                        cardHeight = 68.dp,
+                                        fontSize = 48.sp,
                                         clockTheme = settings.clockTheme,
                                         cardStyle = settings.cardStyle,
                                         digitFont = settings.digitFont,

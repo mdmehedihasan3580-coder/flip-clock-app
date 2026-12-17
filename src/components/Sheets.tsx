@@ -465,24 +465,24 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                   backgroundColor={previewAtmosphere.splitSeamColor}
                   showCardBacking={settings.showCardBacking}
                   animateFlip={false}
-                  cardWidth={64}
-                  cardHeight={72}
-                  fontSize={52}
+                  cardWidth={68}
+                  cardHeight={68}
+                  fontSize={48}
                   clockTheme={settings.clockTheme}
                   cardStyle={settings.cardStyle}
                   digitFont={settings.digitFont}
                   splitThickness={2}
                 />
-                <FlipColonDots atmosphere={previewAtmosphere} cardHeight={72} />
+                <FlipColonDots atmosphere={previewAtmosphere} cardHeight={68} />
                 <FlipDigitPair
                   value="29"
                   digitColor={settings.digitColorHex}
                   backgroundColor={previewAtmosphere.splitSeamColor}
                   showCardBacking={settings.showCardBacking}
                   animateFlip={false}
-                  cardWidth={64}
-                  cardHeight={72}
-                  fontSize={52}
+                  cardWidth={68}
+                  cardHeight={68}
+                  fontSize={48}
                   clockTheme={settings.clockTheme}
                   cardStyle={settings.cardStyle}
                   digitFont={settings.digitFont}

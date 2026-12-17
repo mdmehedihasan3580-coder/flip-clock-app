@@ -1,9 +1,6 @@
 package com.flipclock.app.ui.components
 
 import android.graphics.Typeface
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -24,10 +21,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -354,7 +353,7 @@ fun FlipDigitPair(
             backgroundColor = backgroundColor,
             visuals = visuals,
             animateFlip = animateFlip,
-            width = cardWidth * 1.06f,
+            width = cardWidth,
             height = cardHeight,
             fontSize = fontSize,
             splitThickness = splitThickness,
@@ -363,9 +362,12 @@ fun FlipDigitPair(
             modifier = modifier
         )
     } else {
+        val gap = (cardWidth * 0.055f).coerceAtLeast(2.dp)
+        val count = value.length.coerceAtLeast(1)
+        val singleWidth = ((cardWidth - gap * (count - 1)) / count).coerceAtLeast(1.dp)
         Row(
             modifier = modifier,
-            horizontalArrangement = Arrangement.spacedBy(cardWidth * 0.06f),
+            horizontalArrangement = Arrangement.spacedBy(gap),
             verticalAlignment = Alignment.CenterVertically
         ) {
             value.forEachIndexed { idx, ch ->
@@ -376,7 +378,7 @@ fun FlipDigitPair(
                         backgroundColor = backgroundColor,
                         visuals = visuals,
                         animateFlip = animateFlip,
-                        width = cardWidth / 2f,
+                        width = singleWidth,
                         height = cardHeight,
                         fontSize = fontSize,
                         splitThickness = splitThickness,
@@ -406,13 +408,13 @@ private fun FlipCardContent(
 ) {
     var previousText by remember { mutableStateOf(text) }
     var currentText by remember { mutableStateOf(text) }
-    val flipProgress = remember { Animatable(1f) }
+    var flipProgress by remember { mutableFloatStateOf(1f) }
     val currentAnimateFlip by rememberUpdatedState(animateFlip)
     val currentOnFlip by rememberUpdatedState(onFlip)
 
     LaunchedEffect(currentAnimateFlip) {
-        if (!currentAnimateFlip && flipProgress.value < 1f) {
-            flipProgress.snapTo(1f)
+        if (!currentAnimateFlip && flipProgress < 1f) {
+            flipProgress = 1f
             previousText = currentText
         }
     }
@@ -422,28 +424,35 @@ private fun FlipCardContent(
             previousText = currentText
             currentText = text
             if (currentAnimateFlip) {
+                flipProgress = 0f
+                val durationNanos = 420_000_000f
+                var startNanos = -1L
                 try {
-                    flipProgress.snapTo(0f)
-                    flipProgress.animateTo(
-                        targetValue = 1f,
-                        animationSpec = tween(durationMillis = 400, easing = FastOutSlowInEasing)
-                    )
-                    currentOnFlip?.invoke()
-                } finally {
-                    if (!flipProgress.isRunning && flipProgress.value >= 0.99f) {
-                        previousText = currentText
+                    while (true) {
+                        val done = withFrameNanos { frameNanos ->
+                            if (startNanos < 0L) {
+                                startNanos = frameNanos
+                            }
+                            val p = ((frameNanos - startNanos).toFloat() / durationNanos).coerceIn(0f, 1f)
+                            flipProgress = p
+                            p >= 1f
+                        }
+                        if (done || !currentAnimateFlip) break
                     }
+                } finally {
+                    flipProgress = 1f
+                    previousText = currentText
                 }
+                currentOnFlip?.invoke()
             } else {
-                flipProgress.snapTo(1f)
+                flipProgress = 1f
                 previousText = currentText
                 currentOnFlip?.invoke()
             }
         }
     }
 
-    val progress = flipProgress.value.coerceIn(0f, 1f)
-    val density = LocalDensity.current.density
+    val progress = flipProgress.coerceIn(0f, 1f)
     val cardShape = RoundedCornerShape(cornerRadius)
     val baseModifier = modifier
         .size(width = width, height = height)
@@ -480,17 +489,19 @@ private fun FlipCardContent(
             fontSize = fontSize
         )
 
-        // Active 3D Flip Flap
+        // Active 3D Flip Flap (Compose cameraDistance is already density-scaled; ~9f gives crisp 3D depth)
         if (animateFlip && progress < 1f) {
             if (progress < 0.5f) {
-                val angle = -(progress * 2f).coerceIn(0f, 1f) * 90f
-                val shadowAlpha = (progress * 2f).coerceIn(0f, 1f) * 0.28f
+                val rawPhase = (progress * 2f).coerceIn(0f, 1f)
+                val eased = rawPhase * rawPhase
+                val angle = -eased * 90f
+                val shadowAlpha = eased * 0.36f
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer {
                             rotationX = angle
-                            cameraDistance = 16f * density
+                            cameraDistance = 9f
                             transformOrigin = TransformOrigin(0.5f, 0.5f)
                         }
                 ) {
@@ -512,15 +523,18 @@ private fun FlipCardContent(
                     }
                 }
             } else {
-                val phase = ((progress - 0.5f) * 2f).coerceIn(0f, 1f)
-                val angle = (1f - phase) * 90f
-                val shadowAlpha = (1f - phase) * 0.24f
+                val rawPhase = ((progress - 0.5f) * 2f).coerceIn(0f, 1f)
+                val inv = 1f - rawPhase
+                val eased = 1f - inv * inv
+                val angle = (1f - eased) * 90f
+                val shadowAlpha = (1f - eased) * 0.30f
+                val edgeHighlightAlpha = kotlin.math.sin(rawPhase * Math.PI).toFloat() * 0.07f
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer {
                             rotationX = angle
-                            cameraDistance = 16f * density
+                            cameraDistance = 9f
                             transformOrigin = TransformOrigin(0.5f, 0.5f)
                         }
                 ) {
@@ -532,6 +546,14 @@ private fun FlipCardContent(
                         visuals = visuals,
                         fontSize = fontSize
                     )
+                    if (edgeHighlightAlpha > 0.005f) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(BottomHalfShape)
+                                .background(Color.White.copy(alpha = edgeHighlightAlpha))
+                        )
+                    }
                     if (shadowAlpha > 0.01f) {
                         Box(
                             modifier = Modifier

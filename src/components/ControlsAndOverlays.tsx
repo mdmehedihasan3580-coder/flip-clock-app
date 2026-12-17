@@ -44,7 +44,7 @@ export const SubtleSettingsButton: React.FC<SubtleSettingsButtonProps> = ({
       }
       className={`fixed z-30 w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer active:scale-95 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-[#00ACC1] ${
         atmosphere ? '' : 'bg-[#262626]/20 text-[#666666]'
-      } ${isLandscape ? 'top-4 right-5' : 'top-5 right-4'} ${
+      } ${isLandscape ? 'bottom-4 right-5' : 'bottom-[38px] right-4'} ${
         visible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
       }`}
     >
@@ -87,7 +87,7 @@ export const SubtleReminderButton: React.FC<SubtleReminderButtonProps> = ({
       }
       className={`fixed z-30 w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer active:scale-95 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-[#00ACC1] ${
         atmosphere ? '' : 'bg-[#262626]/20 text-[#666666]'
-      } ${isLandscape ? 'top-4 right-16' : 'top-5 right-[60px]'} ${
+      } ${isLandscape ? 'bottom-4 right-16' : 'bottom-[38px] right-[60px]'} ${
         visible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
       }`}
     >
@@ -125,14 +125,14 @@ export const TimerActionButtons: React.FC<TimerActionButtonsProps> = ({
     <div
       onClick={(e) => e.stopPropagation()}
       className={`flex items-center justify-center ${
-        isLandscape ? 'flex-col gap-[22px]' : 'flex-row gap-[18px]'
+        isLandscape ? 'flex-col gap-[16px]' : 'flex-row gap-[16px]'
       } ${className}`}
     >
       <CircleActionButton
         label="Time Settings"
         onClick={onOpenSettings}
         bgColor={btnBg}
-        icon={<Clock className="w-[21px] h-[21px]" style={{ color: iconColor }} strokeWidth={2.2} />}
+        icon={<Clock className="w-[15px] h-[15px]" style={{ color: iconColor }} strokeWidth={2.2} />}
       />
       <CircleActionButton
         label="Reset"
@@ -140,7 +140,7 @@ export const TimerActionButtons: React.FC<TimerActionButtonsProps> = ({
         bgColor={btnBg}
         icon={
           <Square
-            className="w-[18px] h-[18px]"
+            className="w-[12px] h-[12px]"
             style={{ color: iconColor, fill: iconColor }}
           />
         }
@@ -152,12 +152,12 @@ export const TimerActionButtons: React.FC<TimerActionButtonsProps> = ({
         icon={
           isRunning ? (
             <Pause
-              className="w-[21px] h-[21px]"
+              className="w-[15px] h-[15px]"
               style={{ color: iconColor, fill: iconColor }}
             />
           ) : (
             <Play
-              className="w-[21px] h-[21px] translate-x-[1px]"
+              className="w-[15px] h-[15px] translate-x-[1px]"
               style={{ color: iconColor, fill: iconColor }}
             />
           )
@@ -187,7 +187,7 @@ const CircleActionButton: React.FC<CircleActionButtonProps> = ({
       title={label}
       onClick={onClick}
       style={{ backgroundColor: bgColor }}
-      className="w-[44px] h-[44px] rounded-full flex items-center justify-center cursor-pointer transition-transform duration-150 hover:brightness-105 active:scale-90 shadow-[0_6px_18px_rgba(0,0,0,0.22)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00ACC1]"
+      className="w-[32px] h-[32px] rounded-full flex items-center justify-center cursor-pointer transition-transform duration-150 hover:brightness-105 active:scale-90 shadow-[0_4px_14px_rgba(0,0,0,0.22)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00ACC1]"
     >
       {icon}
     </button>

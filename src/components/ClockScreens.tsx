@@ -47,39 +47,34 @@ export const ClockScreen: React.FC<ClockScreenProps> = ({
       ? Math.max(10, Math.min(availW * 0.036, 32))
       : Math.min(availH * 0.05, 36);
 
-  const pairWidth = isLandscapeThree
-    ? Math.min((availW - gap * 4 - 24) / 3.25, 275)
-    : isLandscape
-      ? Math.min((availW - gap * 2 - 18) * 0.37, 355)
-      : Math.min(availW * 0.68, 300);
+  const landscapeCardSize = isLandscapeThree
+    ? Math.min((availW - gap * 4 - 24) / 3.25, availH * 0.68, 280)
+    : Math.min((availW - gap * 2 - 18) * 0.37, availH * 0.72, 340);
 
-  const pairHeight = isLandscapeThree
-    ? Math.min(availH * 0.72, pairWidth * 1.24, 340)
-    : isLandscape
-      ? Math.min(availH * 0.72, 380)
-      : Math.min(availH * 0.32, 270);
+  const portraitCardSize = Math.min(availW * 0.62, availH * 0.29, 255);
+  const cardSize = isLandscape ? landscapeCardSize : portraitCardSize;
+  const fontSize = Math.round(cardSize * 0.72);
 
-  const fontSize = Math.round(Math.min(pairHeight * 0.82, pairWidth * 0.74));
-
-  const secHeight = 38;
-  const secWidth = 48;
   const handleFlip =
     isActive && settings.flipSoundEnabled ? () => playFlipSound(settings.flipSound) : undefined;
+
+  const portraitGroupWidth = Math.min(availW, portraitCardSize + 24);
+  const portraitSecSize = 40;
 
   return (
     <div
       className="relative w-full h-full flex items-center justify-center shrink-0"
       style={{ padding: `${padY}px ${padX}px` }}
     >
-      {/* Top-Left AM/PM indicator */}
-      {amPmText && (
+      {/* Top-Left AM/PM indicator in Landscape mode */}
+      {isLandscape && amPmText && (
         <div
           className="absolute font-semibold tracking-[0.08em] leading-none"
           style={{
             color: atmosphere.metaTextColor,
-            fontSize: isLandscape ? '22px' : '26px',
-            left: isLandscape ? '28px' : '32px',
-            top: isLandscape ? '22px' : '54px',
+            fontSize: '22px',
+            left: '28px',
+            top: '22px',
           }}
         >
           {amPmText}
@@ -94,60 +89,99 @@ export const ClockScreen: React.FC<ClockScreenProps> = ({
             color: atmosphere.metaTextColor,
             opacity: atmosphere.isLightCanvas ? 0.68 : 0.62,
             fontSize: '12px',
-            top: isLandscape ? '26px' : '58px',
+            top: isLandscape ? '26px' : '52px',
           }}
         >
           {dateText}
         </div>
       )}
 
-      {/* Main Hours, Minutes (and Seconds in Landscape) Flip Digits */}
-      <div
-        className={`flex items-center justify-center ${isLandscape ? 'flex-row' : 'flex-col'}`}
-        style={{ gap: `${Math.round(gap)}px` }}
-      >
-        <FlipDigitPair
-          value={hourText}
-          digitColor={settings.digitColorHex}
-          backgroundColor={atmosphere.splitSeamColor}
-          showCardBacking={settings.showCardBacking}
-          animateFlip={settings.flipAnimationEnabled}
-          cardWidth={pairWidth}
-          cardHeight={pairHeight}
-          fontSize={fontSize}
-          clockTheme={settings.clockTheme}
-          cardStyle={settings.cardStyle}
-          digitFont={settings.digitFont}
-          splitThickness={4}
-          onFlip={handleFlip}
-        />
-        {isLandscape && <FlipColonDots atmosphere={atmosphere} cardHeight={pairHeight} />}
-        <FlipDigitPair
-          value={minuteText}
-          digitColor={settings.digitColorHex}
-          backgroundColor={atmosphere.splitSeamColor}
-          showCardBacking={settings.showCardBacking}
-          animateFlip={settings.flipAnimationEnabled}
-          cardWidth={pairWidth}
-          cardHeight={pairHeight}
-          fontSize={fontSize}
-          clockTheme={settings.clockTheme}
-          cardStyle={settings.cardStyle}
-          digitFont={settings.digitFont}
-          splitThickness={4}
-          onFlip={handleFlip}
-        />
-        {isLandscapeThree && (
-          <>
-            <FlipColonDots atmosphere={atmosphere} cardHeight={pairHeight} />
+      {/* Main Hours, Minutes (and Seconds) Flip Digits */}
+      {isLandscape ? (
+        <div
+          className="flex items-center justify-center flex-row"
+          style={{ gap: `${Math.round(gap)}px` }}
+        >
+          <FlipDigitPair
+            value={hourText}
+            digitColor={settings.digitColorHex}
+            backgroundColor={atmosphere.splitSeamColor}
+            showCardBacking={settings.showCardBacking}
+            animateFlip={settings.flipAnimationEnabled}
+            cardWidth={cardSize}
+            cardHeight={cardSize}
+            fontSize={fontSize}
+            clockTheme={settings.clockTheme}
+            cardStyle={settings.cardStyle}
+            digitFont={settings.digitFont}
+            splitThickness={4}
+            onFlip={handleFlip}
+          />
+          <FlipColonDots atmosphere={atmosphere} cardHeight={cardSize} />
+          <FlipDigitPair
+            value={minuteText}
+            digitColor={settings.digitColorHex}
+            backgroundColor={atmosphere.splitSeamColor}
+            showCardBacking={settings.showCardBacking}
+            animateFlip={settings.flipAnimationEnabled}
+            cardWidth={cardSize}
+            cardHeight={cardSize}
+            fontSize={fontSize}
+            clockTheme={settings.clockTheme}
+            cardStyle={settings.cardStyle}
+            digitFont={settings.digitFont}
+            splitThickness={4}
+            onFlip={handleFlip}
+          />
+          {isLandscapeThree && (
+            <>
+              <FlipColonDots atmosphere={atmosphere} cardHeight={cardSize} />
+              <FlipDigitPair
+                value={secondText}
+                digitColor={settings.digitColorHex}
+                backgroundColor={atmosphere.splitSeamColor}
+                showCardBacking={settings.showCardBacking}
+                animateFlip={settings.flipAnimationEnabled}
+                cardWidth={cardSize}
+                cardHeight={cardSize}
+                fontSize={fontSize}
+                clockTheme={settings.clockTheme}
+                cardStyle={settings.cardStyle}
+                digitFont={settings.digitFont}
+                splitThickness={4}
+                onFlip={handleFlip}
+              />
+            </>
+          )}
+        </div>
+      ) : (
+        <div
+          className="flex flex-col items-center justify-center"
+          style={{ width: `${Math.round(portraitGroupWidth)}px` }}
+        >
+          {amPmText && (
+            <div
+              className="self-start font-semibold tracking-[0.08em] leading-none mb-2.5"
+              style={{
+                color: atmosphere.metaTextColor,
+                fontSize: '22px',
+              }}
+            >
+              {amPmText}
+            </div>
+          )}
+          <div
+            className="flex flex-col items-center justify-center"
+            style={{ gap: `${Math.round(Math.min(availH * 0.042, 30))}px` }}
+          >
             <FlipDigitPair
-              value={secondText}
+              value={hourText}
               digitColor={settings.digitColorHex}
               backgroundColor={atmosphere.splitSeamColor}
               showCardBacking={settings.showCardBacking}
               animateFlip={settings.flipAnimationEnabled}
-              cardWidth={pairWidth}
-              cardHeight={pairHeight}
+              cardWidth={portraitCardSize}
+              cardHeight={portraitCardSize}
               fontSize={fontSize}
               clockTheme={settings.clockTheme}
               cardStyle={settings.cardStyle}
@@ -155,34 +189,41 @@ export const ClockScreen: React.FC<ClockScreenProps> = ({
               splitThickness={4}
               onFlip={handleFlip}
             />
-          </>
-        )}
-      </div>
-
-      {/* Bottom-Right Seconds Flip Pair in Portrait Mode */}
-      {!isLandscape && settings.showSeconds && (
-        <div
-          className="absolute"
-          style={{
-            right: '28px',
-            bottom: '34px',
-          }}
-        >
-          <FlipDigitPair
-            value={secondText}
-            digitColor={settings.digitColorHex}
-            backgroundColor={atmosphere.splitSeamColor}
-            showCardBacking={settings.showCardBacking}
-            animateFlip={settings.flipAnimationEnabled}
-            cardWidth={secWidth}
-            cardHeight={secHeight}
-            fontSize={Math.round(secHeight * 0.80)}
-            clockTheme={settings.clockTheme}
-            cardStyle={settings.cardStyle}
-            digitFont={settings.digitFont}
-            splitThickness={2}
-            onFlip={handleFlip}
-          />
+            <FlipDigitPair
+              value={minuteText}
+              digitColor={settings.digitColorHex}
+              backgroundColor={atmosphere.splitSeamColor}
+              showCardBacking={settings.showCardBacking}
+              animateFlip={settings.flipAnimationEnabled}
+              cardWidth={portraitCardSize}
+              cardHeight={portraitCardSize}
+              fontSize={fontSize}
+              clockTheme={settings.clockTheme}
+              cardStyle={settings.cardStyle}
+              digitFont={settings.digitFont}
+              splitThickness={4}
+              onFlip={handleFlip}
+            />
+          </div>
+          {settings.showSeconds && (
+            <div className="self-end mt-3">
+              <FlipDigitPair
+                value={secondText}
+                digitColor={settings.digitColorHex}
+                backgroundColor={atmosphere.splitSeamColor}
+                showCardBacking={settings.showCardBacking}
+                animateFlip={settings.flipAnimationEnabled}
+                cardWidth={portraitSecSize}
+                cardHeight={portraitSecSize}
+                fontSize={Math.round(portraitSecSize * 0.72)}
+                clockTheme={settings.clockTheme}
+                cardStyle={settings.cardStyle}
+                digitFont={settings.digitFont}
+                splitThickness={2}
+                onFlip={handleFlip}
+              />
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -365,9 +406,8 @@ const TimerModeLayout: React.FC<TimerModeLayoutProps> = ({
     const sideClearance = 76;
     const digitsAreaWidth = Math.max(200, availW - sideClearance * 2);
     const gap = Math.max(6, Math.min(digitsAreaWidth * 0.02, 16));
-    const pairWidth = Math.min((digitsAreaWidth - gap * 4 - 22) / 3.25, 235);
-    const pairHeight = Math.min(availH * 0.64, pairWidth * 1.24, 290);
-    const fontSize = Math.round(Math.min(pairHeight * 0.82, pairWidth * 0.74));
+    const cardSize = Math.min((digitsAreaWidth - gap * 4 - 22) / 3.25, availH * 0.64, 240);
+    const fontSize = Math.round(cardSize * 0.72);
 
     return (
       <div
@@ -401,8 +441,8 @@ const TimerModeLayout: React.FC<TimerModeLayoutProps> = ({
             backgroundColor={atmosphere.splitSeamColor}
             showCardBacking={settings.showCardBacking}
             animateFlip={settings.flipAnimationEnabled}
-            cardWidth={pairWidth}
-            cardHeight={pairHeight}
+            cardWidth={cardSize}
+            cardHeight={cardSize}
             fontSize={fontSize}
             clockTheme={settings.clockTheme}
             cardStyle={settings.cardStyle}
@@ -410,15 +450,15 @@ const TimerModeLayout: React.FC<TimerModeLayoutProps> = ({
             splitThickness={4}
             onFlip={handleFlip}
           />
-          <FlipColonDots atmosphere={atmosphere} cardHeight={pairHeight} />
+          <FlipColonDots atmosphere={atmosphere} cardHeight={cardSize} />
           <FlipDigitPair
             value={secondValue}
             digitColor={settings.digitColorHex}
             backgroundColor={atmosphere.splitSeamColor}
             showCardBacking={settings.showCardBacking}
             animateFlip={settings.flipAnimationEnabled}
-            cardWidth={pairWidth}
-            cardHeight={pairHeight}
+            cardWidth={cardSize}
+            cardHeight={cardSize}
             fontSize={fontSize}
             clockTheme={settings.clockTheme}
             cardStyle={settings.cardStyle}
@@ -426,15 +466,15 @@ const TimerModeLayout: React.FC<TimerModeLayoutProps> = ({
             splitThickness={4}
             onFlip={handleFlip}
           />
-          <FlipColonDots atmosphere={atmosphere} cardHeight={pairHeight} />
+          <FlipColonDots atmosphere={atmosphere} cardHeight={cardSize} />
           <FlipDigitPair
             value={thirdValue}
             digitColor={settings.digitColorHex}
             backgroundColor={atmosphere.splitSeamColor}
             showCardBacking={settings.showCardBacking}
             animateFlip={settings.flipAnimationEnabled}
-            cardWidth={pairWidth}
-            cardHeight={pairHeight}
+            cardWidth={cardSize}
+            cardHeight={cardSize}
             fontSize={fontSize}
             clockTheme={settings.clockTheme}
             cardStyle={settings.cardStyle}
@@ -458,12 +498,11 @@ const TimerModeLayout: React.FC<TimerModeLayoutProps> = ({
     );
   }
 
-  const pairWidth = Math.min(availW * 0.62, 270);
-  const pairHeight = Math.min(availH * 0.255, 210);
-  const fontSize = Math.round(Math.min(pairHeight * 0.82, pairWidth * 0.74));
-  const gap = Math.min(availH * 0.036, 26);
-  const secHeight = 38;
-  const secWidth = 48;
+  const cardSize = Math.min(availW * 0.56, availH * 0.24, 215);
+  const fontSize = Math.round(cardSize * 0.72);
+  const gap = Math.min(availH * 0.032, 22);
+  const groupWidth = Math.min(availW, cardSize + 24);
+  const secSize = 40;
 
   return (
     <div
@@ -486,41 +525,64 @@ const TimerModeLayout: React.FC<TimerModeLayoutProps> = ({
         </span>
       </div>
 
-      {/* Stacked Hours & Minutes dead-centered */}
+      {/* Stacked Hours & Minutes dead-centered with tucked Seconds right below */}
       <div
         className="flex flex-col items-center justify-center"
-        style={{ gap: `${Math.round(gap)}px` }}
+        style={{ width: `${Math.round(groupWidth)}px` }}
       >
-        <FlipDigitPair
-          value={firstValue}
-          digitColor={settings.digitColorHex}
-          backgroundColor={atmosphere.splitSeamColor}
-          showCardBacking={settings.showCardBacking}
-          animateFlip={settings.flipAnimationEnabled}
-          cardWidth={pairWidth}
-          cardHeight={pairHeight}
-          fontSize={fontSize}
-          clockTheme={settings.clockTheme}
-          cardStyle={settings.cardStyle}
-          digitFont={settings.digitFont}
-          splitThickness={4}
-          onFlip={handleFlip}
-        />
-        <FlipDigitPair
-          value={secondValue}
-          digitColor={settings.digitColorHex}
-          backgroundColor={atmosphere.splitSeamColor}
-          showCardBacking={settings.showCardBacking}
-          animateFlip={settings.flipAnimationEnabled}
-          cardWidth={pairWidth}
-          cardHeight={pairHeight}
-          fontSize={fontSize}
-          clockTheme={settings.clockTheme}
-          cardStyle={settings.cardStyle}
-          digitFont={settings.digitFont}
-          splitThickness={4}
-          onFlip={handleFlip}
-        />
+        <div
+          className="flex flex-col items-center justify-center"
+          style={{ gap: `${Math.round(gap)}px` }}
+        >
+          <FlipDigitPair
+            value={firstValue}
+            digitColor={settings.digitColorHex}
+            backgroundColor={atmosphere.splitSeamColor}
+            showCardBacking={settings.showCardBacking}
+            animateFlip={settings.flipAnimationEnabled}
+            cardWidth={cardSize}
+            cardHeight={cardSize}
+            fontSize={fontSize}
+            clockTheme={settings.clockTheme}
+            cardStyle={settings.cardStyle}
+            digitFont={settings.digitFont}
+            splitThickness={4}
+            onFlip={handleFlip}
+          />
+          <FlipDigitPair
+            value={secondValue}
+            digitColor={settings.digitColorHex}
+            backgroundColor={atmosphere.splitSeamColor}
+            showCardBacking={settings.showCardBacking}
+            animateFlip={settings.flipAnimationEnabled}
+            cardWidth={cardSize}
+            cardHeight={cardSize}
+            fontSize={fontSize}
+            clockTheme={settings.clockTheme}
+            cardStyle={settings.cardStyle}
+            digitFont={settings.digitFont}
+            splitThickness={4}
+            onFlip={handleFlip}
+          />
+        </div>
+
+        <div className="self-end mt-2.5">
+          <FlipDigitPair
+            value={thirdValue}
+            digitColor={settings.digitColorHex}
+            backgroundColor={atmosphere.splitSeamColor}
+            showCardBacking={settings.showCardBacking}
+            animateFlip={settings.flipAnimationEnabled}
+            cardWidth={secSize}
+            cardHeight={secSize}
+            fontSize={Math.round(secSize * 0.72)}
+            clockTheme={settings.clockTheme}
+            cardStyle={settings.cardStyle}
+            digitFont={settings.digitFont}
+            splitThickness={2}
+            onFlip={handleFlip}
+          />
+        </div>
       </div>
 
       {/* Bottom Action Buttons centered horizontally */}
@@ -533,31 +595,6 @@ const TimerModeLayout: React.FC<TimerModeLayoutProps> = ({
         atmosphere={atmosphere}
         className="absolute bottom-7 left-1/2 -translate-x-1/2"
       />
-
-      {/* Bottom-Right Seconds Flip Pair aligned vertically with action buttons */}
-      <div
-        className="absolute"
-        style={{
-          right: '22px',
-          bottom: '31px',
-        }}
-      >
-        <FlipDigitPair
-          value={thirdValue}
-          digitColor={settings.digitColorHex}
-          backgroundColor={atmosphere.splitSeamColor}
-          showCardBacking={settings.showCardBacking}
-          animateFlip={settings.flipAnimationEnabled}
-          cardWidth={secWidth}
-          cardHeight={secHeight}
-          fontSize={Math.round(secHeight * 0.80)}
-          clockTheme={settings.clockTheme}
-          cardStyle={settings.cardStyle}
-          digitFont={settings.digitFont}
-          splitThickness={2}
-          onFlip={handleFlip}
-        />
-      </div>
     </div>
   );
 };

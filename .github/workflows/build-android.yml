@@ -88,9 +88,10 @@ jobs:
           tag_name: ${{ steps.version.outputs.release_tag }}
           name: Flip Clock v${{ steps.version.outputs.app_version }}
           body: |
-            Automated builds for **Flip Clock v${{ steps.version.outputs.app_version }}** (Android and Apple pipelines release independently as soon as each finishes):
+            Automated builds for **Flip Clock v${{ steps.version.outputs.app_version }}** (Android, Apple, and Windows pipelines release independently as soon as each finishes):
             - **Android**: Download and install `FlipClock.apk`
             - **Apple (iPhone / iPad)**: Download `FlipClock.ipa`
+            - **Windows**: Download and run portable `FlipClock.exe` (works 100% offline)
           files: FlipClock.apk
           overwrite_files: true
           fail_on_unmatched_files: true

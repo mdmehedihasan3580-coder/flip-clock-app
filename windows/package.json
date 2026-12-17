@@ -1,0 +1,45 @@
+{
+  "name": "flip-clock-windows",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Minimalist Flip Clock, Pomodoro Timer, and Stopwatch for Windows (offline).",
+  "main": "main.cjs",
+  "author": "Flip Clock",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win portable --x64"
+  },
+  "devDependencies": {
+    "electron": "^33.3.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.flipclock.app",
+    "productName": "Flip Clock",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "icon.ico",
+      "icon.png",
+      "web/**/*"
+    ],
+    "asar": true,
+    "win": {
+      "icon": "icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "FlipClock.exe"
+    }
+  }
+}

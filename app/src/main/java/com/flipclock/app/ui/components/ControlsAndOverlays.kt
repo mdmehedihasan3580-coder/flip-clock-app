@@ -134,7 +134,7 @@ fun TimerActionButtons(
     if (isLandscape) {
         Column(
             modifier = modifier,
-            verticalArrangement = Arrangement.spacedBy(22.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             CircleActionButton(
@@ -162,7 +162,7 @@ fun TimerActionButtons(
     } else {
         Row(
             modifier = modifier,
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             CircleActionButton(
@@ -197,7 +197,7 @@ fun CircleActionButton(
     onClick: () -> Unit,
     bgColor: Color = Color(0xFFF2F2F2),
     iconColor: Color = Color(0xFF121212),
-    size: Dp = 40.dp
+    size: Dp = 30.dp
 ) {
     Box(
         modifier = Modifier
@@ -211,7 +211,7 @@ fun CircleActionButton(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = iconColor,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(15.dp)
         )
     }
 }

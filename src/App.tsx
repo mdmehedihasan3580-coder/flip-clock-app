@@ -106,14 +106,17 @@ export default function App() {
         ? false
         : viewport.width >= viewport.height;
 
-  // Screen Wake Lock when Keep Screen Awake is enabled (+ native iOS bridge)
+  // Screen Wake Lock when Keep Screen Awake is enabled (+ native iOS / Windows Electron bridges)
   useEffect(() => {
-    const iosBridge = (
-      window as Window & {
-        webkit?: { messageHandlers?: { iosBridge?: { postMessage: (msg: unknown) => void } } };
-      }
-    ).webkit?.messageHandlers?.iosBridge;
-    iosBridge?.postMessage({ action: 'keepScreenOn', enabled: settings.keepScreenOn });
+    const bridgeWin = window as Window & {
+      webkit?: { messageHandlers?: { iosBridge?: { postMessage: (msg: unknown) => void } } };
+      winBridge?: { send: (msg: unknown) => void };
+    };
+    bridgeWin.webkit?.messageHandlers?.iosBridge?.postMessage({
+      action: 'keepScreenOn',
+      enabled: settings.keepScreenOn,
+    });
+    bridgeWin.winBridge?.send({ action: 'keepScreenOn', enabled: settings.keepScreenOn });
 
     let wakeLock: { release: () => Promise<void> } | null = null;
     const nav = navigator as Navigator & {
@@ -253,7 +256,12 @@ export default function App() {
       }
 
       if (fullscreenChanged && typeof document !== 'undefined') {
-        if (updated.immersiveFullscreen && !document.fullscreenElement) {
+        const winBridge = (
+          window as Window & { winBridge?: { send: (msg: unknown) => void } }
+        ).winBridge;
+        if (winBridge) {
+          winBridge.send({ action: 'fullscreen', enabled: updated.immersiveFullscreen });
+        } else if (updated.immersiveFullscreen && !document.fullscreenElement) {
           document.documentElement.requestFullscreen?.().catch(() => {});
         } else if (!updated.immersiveFullscreen && document.fullscreenElement) {
           document.exitFullscreen?.().catch(() => {});

@@ -16,3 +16,9 @@ ios/FlipClock.xcodeproj/
 ios/FlipClock/WebBundle/
 ios/build/
 *.ipa
+
+# Windows Electron generated build outputs
+windows/node_modules/
+windows/release/
+windows/web/
+*.exe

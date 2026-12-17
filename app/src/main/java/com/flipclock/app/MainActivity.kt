@@ -621,12 +621,12 @@ private fun FlipClockRoot(
                 )
         )
 
-        // Discreet reminder + settings buttons in top-right corner
+        // Discreet reminder + settings buttons in bottom-right corner
         Row(
             modifier = Modifier
-                .align(Alignment.TopEnd)
+                .align(Alignment.BottomEnd)
                 .padding(
-                    top = if (isLandscape) 16.dp else 20.dp,
+                    bottom = if (isLandscape) 16.dp else 38.dp,
                     end = if (isLandscape) 20.dp else 16.dp
                 ),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
