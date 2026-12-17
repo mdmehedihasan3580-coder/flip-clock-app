@@ -10,3 +10,9 @@ local.properties
 *.apk
 .kotlin/
 .DS_Store
+
+# Apple / iOS generated build outputs
+ios/FlipClock.xcodeproj/
+ios/FlipClock/WebBundle/
+ios/build/
+*.ipa

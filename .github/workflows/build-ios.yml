@@ -1,0 +1,121 @@
+name: Build & Release Apple IPA
+
+on:
+  push:
+    branches: [ "main", "master" ]
+    tags: [ "v*", "[0-9]*" ]
+  workflow_dispatch:
+    inputs:
+      version_tag:
+        description: 'Optional release version tag (e.g. v1.2.0)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve release version from tag
+        id: version
+        shell: bash
+        run: |
+          TAG_VER=""
+          if [ -n "${{ github.event.inputs.version_tag }}" ]; then
+            TAG_VER="${{ github.event.inputs.version_tag }}"
+          elif [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG_VER="${{ github.ref_name }}"
+          else
+            TAG_VER="$(git describe --tags --abbrev=0 2>/dev/null || true)"
+          fi
+
+          CLEAN_VER="${TAG_VER#v}"
+          if [ -z "$CLEAN_VER" ]; then
+            CLEAN_VER="1.0.0"
+          fi
+
+          echo "app_version=$CLEAN_VER" >> "$GITHUB_OUTPUT"
+          echo "release_tag=${TAG_VER:-latest}" >> "$GITHUB_OUTPUT"
+          echo "build_number=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          echo "Resolved Apple iOS version: $CLEAN_VER (build ${{ github.run_number }}, tag: ${TAG_VER:-latest})"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Build Flip Clock Web Bundle for iOS
+        shell: bash
+        run: |
+          npm ci || npm install
+          VITE_APP_VERSION="${{ steps.version.outputs.app_version }}" npm run build
+          rm -rf ios/FlipClock/WebBundle
+          cp -R dist ios/FlipClock/WebBundle
+
+      - name: Generate Xcode Project with XcodeGen
+        shell: bash
+        run: |
+          brew install xcodegen
+          xcodegen generate --spec ios/project.yml --project ios
+
+      - name: Build Unsigned iOS App (.app)
+        shell: bash
+        run: |
+          xcodebuild \
+            -project ios/FlipClock.xcodeproj \
+            -scheme FlipClock \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath ios/build \
+            MARKETING_VERSION="${{ steps.version.outputs.app_version }}" \
+            CURRENT_PROJECT_VERSION="${{ steps.version.outputs.build_number }}" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            clean build
+
+      - name: Package FlipClock.ipa
+        shell: bash
+        run: |
+          APP_PATH="ios/build/Build/Products/Release-iphoneos/FlipClock.app"
+          test -d "$APP_PATH"
+          rm -rf Payload FlipClock.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/FlipClock.app
+          zip -qry FlipClock.ipa Payload
+          rm -rf Payload
+          ls -lh FlipClock.ipa
+
+      - name: Upload IPA as Workflow Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FlipClock-IPA
+          path: FlipClock.ipa
+
+      - name: Publish Apple IPA to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.release_tag }}
+          name: Flip Clock v${{ steps.version.outputs.app_version }}
+          body: |
+            Automated builds for **Flip Clock v${{ steps.version.outputs.app_version }}** (Android and Apple pipelines release independently as soon as each finishes):
+            - **Android**: Download and install `FlipClock.apk`
+            - **Apple (iPhone / iPad)**: Download `FlipClock.ipa`
+          files: FlipClock.ipa
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          prerelease: false
+          make_latest: true

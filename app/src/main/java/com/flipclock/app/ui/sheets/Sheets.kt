@@ -1,282 +1,305 @@
 package com.flipclock.app.ui.sheets
 
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.BrightnessMedium
+import androidx.compose.material.icons.rounded.CalendarToday
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.ScreenRotation
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.StayCurrentLandscape
+import androidx.compose.material.icons.rounded.StayCurrentPortrait
+import androidx.compose.material.icons.rounded.Tag
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.WaterDrop
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.flipclock.app.R
+import com.flipclock.app.model.AUTHOR_NAME
+import com.flipclock.app.model.AlarmSound
+import com.flipclock.app.model.AmbientSound
+import com.flipclock.app.model.ClockFont
 import com.flipclock.app.model.ClockSettings
+import com.flipclock.app.model.ClockTheme
+import com.flipclock.app.model.FlipCardStyle
+import com.flipclock.app.model.FlipSound
+import com.flipclock.app.model.GITHUB_PROFILE_URL
 import com.flipclock.app.model.OrientationMode
+import com.flipclock.app.model.PORTFOLIO_URL
+import com.flipclock.app.model.resolveClockThemeAtmosphere
+import com.flipclock.app.model.resolveEffectiveCardStyle
+import com.flipclock.app.ui.components.FlipColonDots
+import com.flipclock.app.ui.components.FlipDigitPair
+import com.flipclock.app.ui.components.resolveClockFontSpec
+import com.flipclock.app.util.AlertHelper
+import com.flipclock.app.widget.FlipClockWidgetProvider
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.math.roundToInt
 
 private val DigitColorPresets = listOf(
-    "Classic" to 0xFFEBEBEB,
+    "Classic" to 0xFFDCDCDC,
     "Pure White" to 0xFFFFFFFF,
-    "Cyan" to 0xFF00E5FF,
+    "Cyan" to 0xFF38E8FF,
     "Amber" to 0xFFFFB300,
     "Mint" to 0xFF00E676,
     "Coral" to 0xFFFF5252,
-    "Violet" to 0xFFB388FF
+    "Ink" to 0xFF1A1917
 )
 
 private val BackgroundPresets = listOf(
-    "Pure OLED Black" to 0xFF000000,
-    "Deep Charcoal" to 0xFF0D0F14,
-    "Midnight Slate" to 0xFF081018
+    "OLED" to 0xFF000000,
+    "Charcoal" to 0xFF0D0F14,
+    "Midnight" to 0xFF081018
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
+private val FocusPresets = listOf(15, 25, 45, 60)
+private val BreakPresets = listOf(5, 10, 15)
+
 @Composable
-fun ColorThemeSheet(
-    settings: ClockSettings,
-    onUpdateSettings: (ClockSettings) -> Unit,
-    onDismiss: () -> Unit
+private fun ApplePopupDialog(
+    title: String,
+    subtitle: String? = null,
+    onDismiss: () -> Unit,
+    headerExtra: @Composable (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val currentColor = Color(settings.digitColorArgb)
+    var entered by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { entered = true }
+    val scale by animateFloatAsState(
+        targetValue = if (entered) 1f else 0.94f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "popupScale"
+    )
 
-    ModalBottomSheet(
+    Dialog(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Color(0xFF141414),
-        contentColor = Color.White
+        properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        Column(
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .fillMaxWidth(0.92f)
+                .widthIn(max = 430.dp)
+                .heightIn(max = 640.dp)
+                .scale(scale)
+                .clip(RoundedCornerShape(28.dp))
+                .background(Color(0xFF161618))
+                .border(1.dp, Color(0x1FFFFFFF), RoundedCornerShape(28.dp))
         ) {
-            Text(
-                text = "Appearance & Colors",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
-
-            Text(
-                text = "Digit Color",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF9E9E9E)
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                DigitColorPresets.forEach { (_, argb) ->
-                    val selected = settings.digitColorArgb == argb
+            Column(modifier = Modifier.fillMaxWidth()) {
+                // Header
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = title,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                        if (subtitle != null) {
+                            Text(
+                                text = subtitle,
+                                fontSize = 12.sp,
+                                color = Color(0xFF8E8E93)
+                            )
+                        }
+                    }
                     Box(
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(32.dp)
                             .clip(CircleShape)
-                            .background(Color(argb))
-                            .border(
-                                width = if (selected) 3.dp else 1.dp,
-                                color = if (selected) Color(0xFF00ACC1) else Color(0xFF3A3A3A),
-                                shape = CircleShape
-                            )
-                            .clickable {
-                                onUpdateSettings(settings.copy(digitColorArgb = argb))
-                            }
-                    )
-                }
-            }
-
-            // Custom RGB fine-tuning
-            RgbChannelSlider(
-                label = "R",
-                value = (currentColor.red * 255).roundToInt(),
-                activeColor = Color(0xFFFF5252)
-            ) { newRed ->
-                val updated = Color(
-                    red = newRed / 255f,
-                    green = currentColor.green,
-                    blue = currentColor.blue,
-                    alpha = 1f
-                ).toArgb().toLong() and 0xFFFFFFFFL
-                onUpdateSettings(settings.copy(digitColorArgb = updated))
-            }
-
-            RgbChannelSlider(
-                label = "G",
-                value = (currentColor.green * 255).roundToInt(),
-                activeColor = Color(0xFF00E676)
-            ) { newGreen ->
-                val updated = Color(
-                    red = currentColor.red,
-                    green = newGreen / 255f,
-                    blue = currentColor.blue,
-                    alpha = 1f
-                ).toArgb().toLong() and 0xFFFFFFFFL
-                onUpdateSettings(settings.copy(digitColorArgb = updated))
-            }
-
-            RgbChannelSlider(
-                label = "B",
-                value = (currentColor.blue * 255).roundToInt(),
-                activeColor = Color(0xFF40C4FF)
-            ) { newBlue ->
-                val updated = Color(
-                    red = currentColor.red,
-                    green = currentColor.green,
-                    blue = newBlue / 255f,
-                    alpha = 1f
-                ).toArgb().toLong() and 0xFFFFFFFFL
-                onUpdateSettings(settings.copy(digitColorArgb = updated))
-            }
-
-            HorizontalDivider(color = Color(0xFF262626))
-
-            Text(
-                text = "Background",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF9E9E9E)
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                BackgroundPresets.forEach { (label, argb) ->
-                    val selected = settings.backgroundColorArgb == argb
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color(argb))
-                            .border(
-                                width = if (selected) 2.dp else 1.dp,
-                                color = if (selected) Color(0xFF00ACC1) else Color(0xFF333333),
-                                shape = RoundedCornerShape(12.dp)
-                            )
-                            .clickable {
-                                onUpdateSettings(settings.copy(backgroundColorArgb = argb))
-                            }
-                            .padding(vertical = 10.dp),
+                            .background(Color(0xFF262629))
+                            .clickable(onClick = onDismiss),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = label,
-                            fontSize = 11.sp,
-                            color = Color.White,
-                            fontWeight = FontWeight.Medium
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Close",
+                            tint = Color(0xFFAFAFB4),
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }
+
+                if (headerExtra != null) {
+                    Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+                        headerExtra()
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+
+                HorizontalDivider(color = Color(0x14FFFFFF))
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    content = content
+                )
             }
-
-            SettingSwitchRow(
-                title = "Flip Card Backing",
-                subtitle = "Show dark tile behind each digit",
-                checked = settings.showCardBacking,
-                onCheckedChange = { onUpdateSettings(settings.copy(showCardBacking = it)) }
-            )
-
-            SettingSwitchRow(
-                title = "3D Flip Animation",
-                subtitle = "Animate digits when time updates",
-                checked = settings.flipAnimationEnabled,
-                onCheckedChange = { onUpdateSettings(settings.copy(flipAnimationEnabled = it)) }
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsSheet(
+fun TimerSettingsSheet(
     settings: ClockSettings,
     onUpdateSettings: (ClockSettings) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Color(0xFF141414),
-        contentColor = Color.White
+    ApplePopupDialog(
+        title = "Time Settings",
+        subtitle = "Pomodoro timer",
+        onDismiss = onDismiss
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Text(
-                text = "Settings",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
-
-            SectionTitle("Clock")
-            SettingSwitchRow(
-                title = "24-Hour Format",
-                subtitle = "Hide AM/PM and use 00–23 hours",
-                checked = settings.is24Hour,
-                onCheckedChange = { onUpdateSettings(settings.copy(is24Hour = it)) }
-            )
-            SettingSwitchRow(
-                title = "Show Seconds",
-                subtitle = "Display small flip seconds in corner",
-                checked = settings.showSeconds,
-                onCheckedChange = { onUpdateSettings(settings.copy(showSeconds = it)) }
-            )
-            SettingSwitchRow(
-                title = "Leading Zero on Hours",
-                subtitle = "Show 02 instead of 2 in 12-hour mode",
-                checked = settings.leadingZeroHour,
-                onCheckedChange = { onUpdateSettings(settings.copy(leadingZeroHour = it)) }
-            )
-
-            HorizontalDivider(color = Color(0xFF262626))
-            SectionTitle("Pomodoro Timer")
-
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        // Focus Duration Card
+        InsetGroupCard {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Focus Duration", color = Color.White, fontSize = 14.sp)
-                    Text("${settings.pomodoroFocusMinutes} min", color = Color(0xFF00ACC1), fontWeight = FontWeight.Bold)
+                    Text("Focus Session", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    Text(
+                        "${settings.pomodoroFocusMinutes} min",
+                        color = Color(0xFF00ACC1),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FocusPresets.forEach { preset ->
+                        val active = settings.pomodoroFocusMinutes == preset
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (active) Color(0xFF00ACC1) else Color(0xFF28282C))
+                                .border(
+                                    width = 1.dp,
+                                    color = if (active) Color.Transparent else Color(0x10FFFFFF),
+                                    shape = RoundedCornerShape(10.dp)
+                                )
+                                .clickable { onUpdateSettings(settings.copy(pomodoroFocusMinutes = preset)) }
+                                .padding(vertical = 7.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "${preset}m",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (active) Color.Black else Color(0xFFD1D1D6)
+                            )
+                        }
+                    }
+                }
+
                 Slider(
                     value = settings.pomodoroFocusMinutes.toFloat(),
                     onValueChange = {
@@ -285,128 +308,1426 @@ fun SettingsSheet(
                     valueRange = 1f..90f,
                     colors = SliderDefaults.colors(
                         thumbColor = Color(0xFF00ACC1),
-                        activeTrackColor = Color(0xFF00ACC1)
+                        activeTrackColor = Color(0xFF00ACC1),
+                        inactiveTrackColor = Color(0xFF323236)
                     )
                 )
-            }
 
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                HorizontalDivider(color = Color(0x14FFFFFF))
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Break Duration", color = Color.White, fontSize = 14.sp)
-                    Text("${settings.pomodoroBreakMinutes} min", color = Color(0xFF00ACC1), fontWeight = FontWeight.Bold)
-                }
-                Slider(
-                    value = settings.pomodoroBreakMinutes.toFloat(),
-                    onValueChange = {
-                        onUpdateSettings(settings.copy(pomodoroBreakMinutes = it.roundToInt().coerceIn(1, 30)))
-                    },
-                    valueRange = 1f..30f,
-                    colors = SliderDefaults.colors(
-                        thumbColor = Color(0xFF00ACC1),
-                        activeTrackColor = Color(0xFF00ACC1)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "Include Break",
+                            color = Color.White,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            text = if (settings.pomodoroBreakEnabled) {
+                                "Rest period after focus"
+                            } else {
+                                "Continuous focus sessions"
+                            },
+                            color = Color(0xFF98989E),
+                            fontSize = 11.sp
+                        )
+                    }
+                    Switch(
+                        checked = settings.pomodoroBreakEnabled,
+                        onCheckedChange = {
+                            onUpdateSettings(settings.copy(pomodoroBreakEnabled = it))
+                        },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = Color(0xFF00ACC1),
+                            uncheckedThumbColor = Color(0xFFAEAEB2),
+                            uncheckedTrackColor = Color(0xFF3A3A3E)
+                        )
                     )
-                )
-            }
+                }
 
+                if (settings.pomodoroBreakEnabled) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Break Duration", color = Color(0xFFE5E5EA), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        Text(
+                            "${settings.pomodoroBreakMinutes} min",
+                            color = Color(0xFF00ACC1),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        BreakPresets.forEach { preset ->
+                            val active = settings.pomodoroBreakMinutes == preset
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (active) Color(0xFF00ACC1) else Color(0xFF28282C))
+                                    .border(
+                                        width = 1.dp,
+                                        color = if (active) Color.Transparent else Color(0x10FFFFFF),
+                                        shape = RoundedCornerShape(10.dp)
+                                    )
+                                    .clickable { onUpdateSettings(settings.copy(pomodoroBreakMinutes = preset)) }
+                                    .padding(vertical = 7.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "${preset}m",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (active) Color.Black else Color(0xFFD1D1D6)
+                                )
+                            }
+                        }
+                    }
+
+                    Slider(
+                        value = settings.pomodoroBreakMinutes.toFloat(),
+                        onValueChange = {
+                            onUpdateSettings(settings.copy(pomodoroBreakMinutes = it.roundToInt().coerceIn(1, 30)))
+                        },
+                        valueRange = 1f..30f,
+                        colors = SliderDefaults.colors(
+                            thumbColor = Color(0xFF00ACC1),
+                            activeTrackColor = Color(0xFF00ACC1),
+                            inactiveTrackColor = Color(0xFF323236)
+                        )
+                    )
+                }
+            }
+        }
+
+        // Cycle, Sound & Alerts Group
+        SectionLabel("Cycle & Alerts")
+        InsetGroupCard {
             SettingSwitchRow(
-                title = "Completion Sound",
-                subtitle = "Play chime when Pomodoro ends",
-                checked = settings.soundAlertEnabled,
-                onCheckedChange = { onUpdateSettings(settings.copy(soundAlertEnabled = it)) }
+                title = "Auto-Loop Cycles",
+                subtitle = "Start next session automatically",
+                checked = settings.pomodoroAutoLoop,
+                onCheckedChange = { onUpdateSettings(settings.copy(pomodoroAutoLoop = it)) }
             )
+            InsetDivider()
             SettingSwitchRow(
-                title = "Completion Vibration",
-                subtitle = "Vibrate when Pomodoro ends",
+                title = "Focus Ambience",
+                subtitle = "Soft rain during focus",
+                checked = settings.ambientFocusSoundEnabled,
+                onCheckedChange = { onUpdateSettings(settings.copy(ambientFocusSoundEnabled = it)) },
+                trailingExtra = {
+                    TestSoundButton(
+                        label = "Test",
+                        onClick = { AlertHelper.previewAmbientSound(settings.ambientSound) }
+                    )
+                }
+            )
+            InsetDivider()
+            SettingSwitchRow(
+                title = "Completion Alarm",
+                subtitle = "Chime when timer ends",
+                checked = settings.soundAlertEnabled,
+                onCheckedChange = { onUpdateSettings(settings.copy(soundAlertEnabled = it)) },
+                trailingExtra = {
+                    TestSoundButton(
+                        label = "Test",
+                        onClick = { AlertHelper.previewAlarmSound(settings.alarmSound) }
+                    )
+                }
+            )
+            InsetDivider()
+            SettingSwitchRow(
+                title = "Flip Leaf Sound",
+                subtitle = "Soft click on flip",
+                checked = settings.flipSoundEnabled,
+                onCheckedChange = { onUpdateSettings(settings.copy(flipSoundEnabled = it)) },
+                trailingExtra = {
+                    TestSoundButton(
+                        label = "Test",
+                        onClick = { AlertHelper.previewFlipSound(settings.flipSound) }
+                    )
+                }
+            )
+            InsetDivider()
+            SettingSwitchRow(
+                title = "Vibration",
+                subtitle = "Haptic pulse on finish",
                 checked = settings.vibrationAlertEnabled,
                 onCheckedChange = { onUpdateSettings(settings.copy(vibrationAlertEnabled = it)) }
             )
+        }
+    }
+}
 
-            HorizontalDivider(color = Color(0xFF262626))
-            SectionTitle("Display & Orientation")
+private enum class SoundPickerType {
+    FLIP,
+    AMBIENT,
+    ALARM
+}
 
+@Composable
+fun SettingsSheet(
+    settings: ClockSettings,
+    onUpdateSettings: (ClockSettings) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val tabs = listOf("Theme", "Clock", "Sound & Display", "About")
+    var selectedTab by remember { mutableIntStateOf(0) }
+    var showRgbFineTune by remember { mutableStateOf(false) }
+    var activeSoundPicker by remember { mutableStateOf<SoundPickerType?>(null) }
+    val currentColor = Color(settings.digitColorArgb)
+    val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
+    val appVersion = remember(context) {
+        runCatching {
+            val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                context.packageManager.getPackageInfo(
+                    context.packageName,
+                    PackageManager.PackageInfoFlags.of(0)
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                context.packageManager.getPackageInfo(context.packageName, 0)
+            }
+            info.versionName?.takeIf { it.isNotBlank() } ?: "1.0.0"
+        }.getOrDefault("1.0.0")
+    }
+
+    val cardStyles = FlipCardStyle.entries
+    val effectiveStyle = resolveEffectiveCardStyle(settings.clockTheme, settings.cardStyle)
+    val activeStyleIdx = cardStyles.indexOf(effectiveStyle).coerceAtLeast(0)
+
+    fun stepCardStyle(delta: Int) {
+        val nextIdx = (activeStyleIdx + delta + cardStyles.size) % cardStyles.size
+        onUpdateSettings(settings.copy(cardStyle = cardStyles[nextIdx]))
+    }
+
+    ApplePopupDialog(
+        title = "Settings",
+        onDismiss = onDismiss,
+        headerExtra = {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF232326))
+                    .padding(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                OrientationMode.entries.forEach { mode ->
-                    val selected = settings.orientationMode == mode
+                tabs.forEachIndexed { idx, label ->
+                    val active = idx == selectedTab
                     Box(
                         modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (selected) Color(0xFF00ACC1) else Color(0xFF222222))
-                            .clickable {
-                                onUpdateSettings(settings.copy(orientationMode = mode))
-                            }
-                            .padding(vertical = 10.dp),
+                            .weight(if (idx == 2) 1.55f else 1f)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(if (active) Color(0xFF3A3A3E) else Color.Transparent)
+                            .clickable { selectedTab = idx }
+                            .padding(vertical = 8.dp, horizontal = 2.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = mode.label,
+                            text = label,
                             fontSize = 11.sp,
-                            color = if (selected) Color.Black else Color.White,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (active) Color.White else Color(0xFF8E8E93),
+                            maxLines = 1
                         )
                     }
                 }
             }
+        }
+    ) {
+        AnimatedContent(
+            targetState = selectedTab,
+            transitionSpec = { fadeIn() togetherWith fadeOut() },
+            label = "settingsTab"
+        ) { tab ->
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                when (tab) {
+                    0 -> {
+                        val previewAtm = resolveClockThemeAtmosphere(
+                            settings.clockTheme,
+                            settings.backgroundColorArgb
+                        )
+                        var dragOffsetX by remember { mutableFloatStateOf(0f) }
+                        var totalDragX by remember { mutableFloatStateOf(0f) }
 
-            SettingSwitchRow(
-                title = "Keep Screen Awake",
-                subtitle = "Prevent screen from sleeping while open",
-                checked = settings.keepScreenOn,
-                onCheckedChange = { onUpdateSettings(settings.copy(keepScreenOn = it)) }
-            )
-            SettingSwitchRow(
-                title = "Immersive Fullscreen",
-                subtitle = "Hide Android status and navigation bars",
-                checked = settings.immersiveFullscreen,
-                onCheckedChange = { onUpdateSettings(settings.copy(immersiveFullscreen = it)) }
-            )
-            SettingSwitchRow(
-                title = "Floating Color Button",
-                subtitle = "Show quick color picker tab on left edge",
-                checked = settings.showFloatingColorButton,
-                onCheckedChange = { onUpdateSettings(settings.copy(showFloatingColorButton = it)) }
-            )
+                        // Card Style header + Swipeable live preview
+                        SectionLabel(
+                            text = "Card Style",
+                            rightText = "${activeStyleIdx + 1} / ${cardStyles.size}"
+                        )
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(
+                                            Color(previewAtm.canvasTopArgb),
+                                            Color(previewAtm.canvasMidArgb),
+                                            Color(previewAtm.canvasBottomArgb)
+                                        )
+                                    )
+                                )
+                                .border(1.dp, Color(0x1FFFFFFF), RoundedCornerShape(18.dp))
+                                .pointerInput(activeStyleIdx, settings.clockTheme) {
+                                    detectHorizontalDragGestures(
+                                        onDragStart = {
+                                            totalDragX = 0f
+                                            dragOffsetX = 0f
+                                        },
+                                        onHorizontalDrag = { change, dragAmount ->
+                                            change.consume()
+                                            totalDragX += dragAmount
+                                            dragOffsetX = (totalDragX * 0.4f).coerceIn(-60f, 60f)
+                                        },
+                                        onDragEnd = {
+                                            when {
+                                                totalDragX <= -64f -> stepCardStyle(1)
+                                                totalDragX >= 64f -> stepCardStyle(-1)
+                                            }
+                                            totalDragX = 0f
+                                            dragOffsetX = 0f
+                                        },
+                                        onDragCancel = {
+                                            totalDragX = 0f
+                                            dragOffsetX = 0f
+                                        }
+                                    )
+                                }
+                                .padding(top = 16.dp, bottom = 12.dp, start = 10.dp, end = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(previewAtm.settingsBtnBgArgb))
+                                        .clickable { stepCardStyle(-1) },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.ChevronLeft,
+                                        contentDescription = "Previous card style",
+                                        tint = Color(previewAtm.metaTextArgb),
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
 
-            Spacer(modifier = Modifier.height(20.dp))
+                                Row(
+                                    modifier = Modifier.offset { IntOffset(dragOffsetX.roundToInt(), 0) },
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    FlipDigitPair(
+                                        value = "21",
+                                        digitColor = Color(settings.digitColorArgb),
+                                        backgroundColor = Color(previewAtm.splitSeamArgb),
+                                        showCardBacking = settings.showCardBacking,
+                                        animateFlip = false,
+                                        cardWidth = 62.dp,
+                                        cardHeight = 70.dp,
+                                        fontSize = 50.sp,
+                                        clockTheme = settings.clockTheme,
+                                        cardStyle = settings.cardStyle,
+                                        digitFont = settings.digitFont,
+                                        splitThickness = 2.dp
+                                    )
+                                    FlipColonDots(
+                                        atmosphere = previewAtm,
+                                        cardHeight = 70.dp
+                                    )
+                                    FlipDigitPair(
+                                        value = "29",
+                                        digitColor = Color(settings.digitColorArgb),
+                                        backgroundColor = Color(previewAtm.splitSeamArgb),
+                                        showCardBacking = settings.showCardBacking,
+                                        animateFlip = false,
+                                        cardWidth = 62.dp,
+                                        cardHeight = 70.dp,
+                                        fontSize = 50.sp,
+                                        clockTheme = settings.clockTheme,
+                                        cardStyle = settings.cardStyle,
+                                        digitFont = settings.digitFont,
+                                        splitThickness = 2.dp
+                                    )
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(previewAtm.settingsBtnBgArgb))
+                                        .clickable { stepCardStyle(1) },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.ChevronRight,
+                                        contentDescription = "Next card style",
+                                        tint = Color(previewAtm.metaTextArgb),
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    cardStyles.forEach { style ->
+                                        val isDotActive = effectiveStyle == style
+                                        Box(
+                                            modifier = Modifier
+                                                .height(5.dp)
+                                                .width(if (isDotActive) 14.dp else 5.dp)
+                                                .clip(CircleShape)
+                                                .background(
+                                                    when {
+                                                        isDotActive -> Color(0xFF00ACC1)
+                                                        previewAtm.isLightCanvas -> Color(0x47252524)
+                                                        else -> Color(0x47FFFFFF)
+                                                    }
+                                                )
+                                                .clickable {
+                                                    onUpdateSettings(settings.copy(cardStyle = style))
+                                                }
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = effectiveStyle.label.uppercase(),
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    letterSpacing = 0.8.sp,
+                                    color = Color(previewAtm.metaTextArgb).copy(alpha = 0.78f)
+                                )
+                            }
+                        }
+
+                        // Clock Themes (3x2 visual-only grid)
+                        SectionLabel("Clock Themes")
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            ClockTheme.entries.chunked(3).forEach { rowThemes ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    rowThemes.forEach { theme ->
+                                        val selected = settings.clockTheme == theme
+                                        val themeFontSpec = resolveClockFontSpec(theme.defaultFont)
+                                        val previewCardBg = when (theme) {
+                                            ClockTheme.CLASSIC_PAIRED -> Color(0xFF1F1F1F)
+                                            ClockTheme.CLASSIC_DARK -> Color(0xFF232428)
+                                            ClockTheme.MINIMALIST_LIGHT -> Color(0xFFEDEAE2)
+                                            ClockTheme.RETRO_VINTAGE -> Color(0xFFF2EAD6)
+                                            ClockTheme.CYBERPUNK_NEON -> Color(0xFF111B3A)
+                                            ClockTheme.FOREST_BOTANICAL -> Color(0xFF2E3D30)
+                                        }
+                                        val miniPx = with(LocalDensity.current) { 16.sp.toPx() }
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(56.dp)
+                                                .clip(RoundedCornerShape(14.dp))
+                                                .background(Color(theme.defaultBackgroundColorArgb))
+                                                .border(
+                                                    width = if (selected) 2.dp else 1.dp,
+                                                    color = if (selected) Color(0xFF00ACC1) else Color(0x1FFFFFFF),
+                                                    shape = RoundedCornerShape(14.dp)
+                                                )
+                                                .clickable {
+                                                    onUpdateSettings(
+                                                        settings.copy(
+                                                            clockTheme = theme,
+                                                            cardStyle = null,
+                                                            digitFont = theme.defaultFont,
+                                                            digitColorArgb = theme.defaultDigitColorArgb,
+                                                            backgroundColorArgb = theme.defaultBackgroundColorArgb,
+                                                            showCardBacking = theme.defaultCardBacking
+                                                        )
+                                                    )
+                                                }
+                                                .padding(8.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .width(48.dp)
+                                                    .height(32.dp)
+                                                    .clip(RoundedCornerShape(6.dp))
+                                                    .background(previewCardBg),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(
+                                                    text = "29",
+                                                    color = Color(theme.defaultDigitColorArgb),
+                                                    style = TextStyle(
+                                                        fontSize = 16.sp,
+                                                        lineHeight = 16.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontFamily = themeFontSpec.fontFamily,
+                                                        fontStyle = themeFontSpec.fontStyle,
+                                                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                                    ),
+                                                    modifier = Modifier.graphicsLayer {
+                                                        translationX = miniPx * themeFontSpec.opticalOffsetXFactor
+                                                        translationY = miniPx * themeFontSpec.opticalOffsetYFactor
+                                                    }
+                                                )
+                                                Box(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .height(1.dp)
+                                                        .background(Color(0x4D000000))
+                                                        .align(Alignment.Center)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Digit Font (3x2 visual-only grid)
+                        SectionLabel("Digit Font")
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            ClockFont.entries.chunked(3).forEach { rowFonts ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    rowFonts.forEach { font ->
+                                        val selected = settings.digitFont == font
+                                        val spec = resolveClockFontSpec(font)
+                                        val samplePx = with(LocalDensity.current) { 22.sp.toPx() }
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(50.dp)
+                                                .clip(RoundedCornerShape(13.dp))
+                                                .background(if (selected) Color(0xFF1D2B2E) else Color(0xFF202023))
+                                                .border(
+                                                    width = if (selected) 1.5.dp else 1.dp,
+                                                    color = if (selected) Color(0xFF00ACC1) else Color(0x14FFFFFF),
+                                                    shape = RoundedCornerShape(13.dp)
+                                                )
+                                                .clickable {
+                                                    onUpdateSettings(settings.copy(digitFont = font))
+                                                },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = "29",
+                                                color = Color.White,
+                                                maxLines = 1,
+                                                style = TextStyle(
+                                                    fontSize = 22.sp,
+                                                    lineHeight = 22.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontFamily = spec.fontFamily,
+                                                    fontStyle = spec.fontStyle,
+                                                    platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                                ),
+                                                modifier = Modifier.graphicsLayer {
+                                                    translationX = samplePx * spec.opticalOffsetXFactor
+                                                    translationY = samplePx * spec.opticalOffsetYFactor
+                                                }
+                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .height(1.dp)
+                                                    .background(Color(0x59000000))
+                                                    .align(Alignment.Center)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Minimal Colors & Style
+                        SectionLabel("Colors & Style")
+                        InsetGroupCard {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text("Digit Color", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Color.White)
+                                    Text(
+                                        text = if (showRgbFineTune) "Done" else "Custom RGB",
+                                        fontSize = 11.5.sp,
+                                        color = Color(0xFF00ACC1),
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.clickable { showRgbFineTune = !showRgbFineTune }
+                                    )
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    DigitColorPresets.forEach { (_, argb) ->
+                                        val selected = settings.digitColorArgb == argb
+                                        Box(
+                                            modifier = Modifier
+                                                .size(28.dp)
+                                                .clip(CircleShape)
+                                                .background(Color(argb))
+                                                .border(
+                                                    width = if (selected) 2.5.dp else 1.dp,
+                                                    color = if (selected) Color(0xFF00ACC1) else Color(0x2EFFFFFF),
+                                                    shape = CircleShape
+                                                )
+                                                .clickable {
+                                                    onUpdateSettings(settings.copy(digitColorArgb = argb))
+                                                }
+                                        )
+                                    }
+                                }
+
+                                if (showRgbFineTune) {
+                                    RgbChannelSlider(
+                                        label = "R",
+                                        value = (currentColor.red * 255).roundToInt(),
+                                        activeColor = Color(0xFFFF5252)
+                                    ) { newRed ->
+                                        val updated = Color(
+                                            red = newRed / 255f,
+                                            green = currentColor.green,
+                                            blue = currentColor.blue,
+                                            alpha = 1f
+                                        ).toArgb().toLong() and 0xFFFFFFFFL
+                                        onUpdateSettings(settings.copy(digitColorArgb = updated))
+                                    }
+                                    RgbChannelSlider(
+                                        label = "G",
+                                        value = (currentColor.green * 255).roundToInt(),
+                                        activeColor = Color(0xFF00E676)
+                                    ) { newGreen ->
+                                        val updated = Color(
+                                            red = currentColor.red,
+                                            green = newGreen / 255f,
+                                            blue = currentColor.blue,
+                                            alpha = 1f
+                                        ).toArgb().toLong() and 0xFFFFFFFFL
+                                        onUpdateSettings(settings.copy(digitColorArgb = updated))
+                                    }
+                                    RgbChannelSlider(
+                                        label = "B",
+                                        value = (currentColor.blue * 255).roundToInt(),
+                                        activeColor = Color(0xFF40C4FF)
+                                    ) { newBlue ->
+                                        val updated = Color(
+                                            red = currentColor.red,
+                                            green = currentColor.green,
+                                            blue = newBlue / 255f,
+                                            alpha = 1f
+                                        ).toArgb().toLong() and 0xFFFFFFFFL
+                                        onUpdateSettings(settings.copy(digitColorArgb = updated))
+                                    }
+                                }
+                            }
+                            InsetDivider()
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("Background", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Color.White)
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    BackgroundPresets.forEach { (label, argb) ->
+                                        val selected = settings.backgroundColorArgb == argb
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(Color(argb))
+                                                .border(
+                                                    width = if (selected) 1.5.dp else 1.dp,
+                                                    color = if (selected) Color(0xFF00ACC1) else Color(0x1AFFFFFF),
+                                                    shape = RoundedCornerShape(8.dp)
+                                                )
+                                                .clickable {
+                                                    onUpdateSettings(settings.copy(backgroundColorArgb = argb))
+                                                }
+                                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = label,
+                                                fontSize = 11.sp,
+                                                color = if (selected) Color.White else Color(0xFFAEAEB2),
+                                                fontWeight = FontWeight.Medium
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            InsetDivider()
+                            SettingSwitchRow(
+                                title = "Card Backing",
+                                subtitle = "Plates behind digits",
+                                checked = settings.showCardBacking,
+                                onCheckedChange = { onUpdateSettings(settings.copy(showCardBacking = it)) }
+                            )
+                            InsetDivider()
+                            SettingSwitchRow(
+                                title = "3D Flip Motion",
+                                subtitle = "Animate leaf flip",
+                                checked = settings.flipAnimationEnabled,
+                                onCheckedChange = { onUpdateSettings(settings.copy(flipAnimationEnabled = it)) }
+                            )
+                        }
+                    }
+
+                    1 -> {
+                        SectionLabel("Time Format")
+                        InsetGroupCard {
+                            SettingSwitchRow(
+                                leadingIcon = Icons.Rounded.Schedule,
+                                title = "24-Hour Format",
+                                checked = settings.is24Hour,
+                                onCheckedChange = { onUpdateSettings(settings.copy(is24Hour = it)) }
+                            )
+                            InsetDivider()
+                            SettingSwitchRow(
+                                leadingIcon = Icons.Rounded.Timer,
+                                title = "Show Seconds",
+                                checked = settings.showSeconds,
+                                onCheckedChange = { onUpdateSettings(settings.copy(showSeconds = it)) }
+                            )
+                            InsetDivider()
+                            SettingSwitchRow(
+                                leadingIcon = Icons.Rounded.Tag,
+                                title = "Leading Zero",
+                                checked = settings.leadingZeroHour,
+                                onCheckedChange = { onUpdateSettings(settings.copy(leadingZeroHour = it)) }
+                            )
+                            InsetDivider()
+                            SettingSwitchRow(
+                                leadingIcon = Icons.Rounded.CalendarToday,
+                                title = "Show Date",
+                                checked = settings.showDate,
+                                onCheckedChange = { onUpdateSettings(settings.copy(showDate = it)) }
+                            )
+                            InsetDivider()
+                            SettingSwitchRow(
+                                leadingIcon = Icons.Rounded.BatteryChargingFull,
+                                title = "Battery & Charging",
+                                checked = settings.showBattery,
+                                onCheckedChange = { onUpdateSettings(settings.copy(showBattery = it)) }
+                            )
+                        }
+
+                        SectionLabel("Orientation")
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OrientationMode.entries.forEach { mode ->
+                                val selected = settings.orientationMode == mode
+                                val modeIcon = when (mode) {
+                                    OrientationMode.AUTO -> Icons.Rounded.ScreenRotation
+                                    OrientationMode.PORTRAIT -> Icons.Rounded.StayCurrentPortrait
+                                    OrientationMode.LANDSCAPE -> Icons.Rounded.StayCurrentLandscape
+                                }
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(if (selected) Color(0xFF00ACC1) else Color(0xFF202023))
+                                        .border(
+                                            width = 1.dp,
+                                            color = if (selected) Color.Transparent else Color(0x14FFFFFF),
+                                            shape = RoundedCornerShape(12.dp)
+                                        )
+                                        .clickable {
+                                            onUpdateSettings(settings.copy(orientationMode = mode))
+                                        }
+                                        .padding(vertical = 10.dp, horizontal = 4.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = modeIcon,
+                                        contentDescription = null,
+                                        tint = if (selected) Color.Black else Color(0xFFD1D1D6),
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = mode.label,
+                                        fontSize = 11.sp,
+                                        color = if (selected) Color.Black else Color(0xFFD1D1D6),
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+
+                        SectionLabel("Home Screen Widget")
+                        WidgetSetupCard(
+                            is24Hour = settings.is24Hour,
+                            leadingZeroHour = settings.leadingZeroHour
+                        )
+                    }
+
+                    2 -> {
+                        SectionLabel("Sound & Haptics")
+                        InsetGroupCard {
+                            SettingSwitchRow(
+                                leadingIcon = Icons.Rounded.VolumeUp,
+                                title = "Flip Leaf Sound",
+                                checked = settings.flipSoundEnabled,
+                                onCheckedChange = { onUpdateSettings(settings.copy(flipSoundEnabled = it)) },
+                                trailingExtra = {
+                                    SoundSelectPill(
+                                        label = settings.flipSound.label,
+                                        active = settings.flipSoundEnabled,
+                                        onClick = { activeSoundPicker = SoundPickerType.FLIP }
+                                    )
+                                }
+                            )
+                            InsetDivider()
+                            SettingSwitchRow(
+                                leadingIcon = Icons.Rounded.WaterDrop,
+                                title = "Focus Ambience",
+                                checked = settings.ambientFocusSoundEnabled,
+                                onCheckedChange = { onUpdateSettings(settings.copy(ambientFocusSoundEnabled = it)) },
+                                trailingExtra = {
+                                    SoundSelectPill(
+                                        label = settings.ambientSound.label,
+                                        active = settings.ambientFocusSoundEnabled,
+                                        onClick = { activeSoundPicker = SoundPickerType.AMBIENT }
+                                    )
+                                }
+                            )
+                            InsetDivider()
+                            SettingSwitchRow(
+                                leadingIcon = Icons.Rounded.NotificationsActive,
+                                title = "Pomodoro Alarm",
+                                checked = settings.soundAlertEnabled,
+                                onCheckedChange = { onUpdateSettings(settings.copy(soundAlertEnabled = it)) },
+                                trailingExtra = {
+                                    SoundSelectPill(
+                                        label = settings.alarmSound.label,
+                                        active = settings.soundAlertEnabled,
+                                        onClick = { activeSoundPicker = SoundPickerType.ALARM }
+                                    )
+                                }
+                            )
+                            InsetDivider()
+                            SettingSwitchRow(
+                                leadingIcon = Icons.Rounded.Alarm,
+                                title = "Hourly Chime",
+                                checked = settings.hourlyChimeEnabled,
+                                onCheckedChange = { onUpdateSettings(settings.copy(hourlyChimeEnabled = it)) },
+                                trailingExtra = {
+                                    TestSoundButton(
+                                        label = "Test",
+                                        onClick = { AlertHelper.playHourlyChime() }
+                                    )
+                                }
+                            )
+                            InsetDivider()
+                            SettingSwitchRow(
+                                leadingIcon = Icons.Rounded.Vibration,
+                                title = "Vibration Alert",
+                                checked = settings.vibrationAlertEnabled,
+                                onCheckedChange = { onUpdateSettings(settings.copy(vibrationAlertEnabled = it)) }
+                            )
+                        }
+
+                        SectionLabel("Screen & Controls")
+                        InsetGroupCard {
+                            SettingSwitchRow(
+                                leadingIcon = Icons.Rounded.WbSunny,
+                                title = "Keep Screen Awake",
+                                checked = settings.keepScreenOn,
+                                onCheckedChange = { onUpdateSettings(settings.copy(keepScreenOn = it)) }
+                            )
+                            InsetDivider()
+                            SettingSwitchRow(
+                                leadingIcon = Icons.Rounded.Shield,
+                                title = "OLED Burn-in Guard",
+                                checked = settings.oledBurnInProtection,
+                                onCheckedChange = { onUpdateSettings(settings.copy(oledBurnInProtection = it)) }
+                            )
+                            InsetDivider()
+                            SettingSwitchRow(
+                                leadingIcon = Icons.Rounded.TouchApp,
+                                title = "Double-Tap Start/Pause",
+                                checked = settings.doubleTapPauseEnabled,
+                                onCheckedChange = { onUpdateSettings(settings.copy(doubleTapPauseEnabled = it)) }
+                            )
+                            InsetDivider()
+                            SettingSwitchRow(
+                                leadingIcon = Icons.Rounded.BrightnessMedium,
+                                title = "Swipe Brightness",
+                                checked = settings.swipeBrightnessEnabled,
+                                onCheckedChange = { onUpdateSettings(settings.copy(swipeBrightnessEnabled = it)) }
+                            )
+                            InsetDivider()
+                            SettingSwitchRow(
+                                leadingIcon = Icons.Rounded.Fullscreen,
+                                title = "Immersive Fullscreen",
+                                checked = settings.immersiveFullscreen,
+                                onCheckedChange = { onUpdateSettings(settings.copy(immersiveFullscreen = it)) }
+                            )
+                            InsetDivider()
+                            SettingSwitchRow(
+                                leadingIcon = Icons.Rounded.Settings,
+                                title = "Corner Settings Button",
+                                checked = settings.showFloatingColorButton,
+                                onCheckedChange = { onUpdateSettings(settings.copy(showFloatingColorButton = it)) }
+                            )
+                        }
+                    }
+
+                    else -> {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(Color(0xFF202023))
+                                .border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(16.dp))
+                                .padding(18.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(64.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(Color.Black)
+                                    .border(1.dp, Color(0x24FFFFFF), RoundedCornerShape(16.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                                    contentDescription = "Flip Clock Icon",
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .graphicsLayer(scaleX = 1.48f, scaleY = 1.48f)
+                                )
+                            }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = "Flip Clock",
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color.White
+                                )
+                                Text(
+                                    text = "Clock · Pomodoro · Stopwatch",
+                                    fontSize = 12.sp,
+                                    color = Color(0xFF98989E)
+                                )
+                            }
+                        }
+
+                        SectionLabel("App Information")
+                        InsetGroupCard {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("App Version", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color.White)
+                                Text("v$appVersion", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF00ACC1))
+                            }
+                            InsetDivider()
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("Developed By", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color.White)
+                                Text(AUTHOR_NAME, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFE5E5EA))
+                            }
+                        }
+
+                        SectionLabel("Developer Profile")
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(Color(0xFF24292F))
+                                    .border(1.dp, Color(0x24FFFFFF), RoundedCornerShape(16.dp))
+                                    .clickable {
+                                        runCatching { uriHandler.openUri(GITHUB_PROFILE_URL) }
+                                    }
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(36.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(Color.White),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Code,
+                                            contentDescription = "GitHub",
+                                            tint = Color(0xFF161618),
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                    Column {
+                                        Text(
+                                            text = "GitHub",
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = Color.White
+                                        )
+                                        Text(
+                                            text = "github.com/mdmehedihasan3580-coder",
+                                            fontSize = 11.sp,
+                                            color = Color(0xFF8E8E93),
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                                    contentDescription = "Open GitHub",
+                                    tint = Color(0xFF8E8E93),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(Color(0xFF1A262B))
+                                    .border(1.dp, Color(0x4D00ACC1), RoundedCornerShape(16.dp))
+                                    .clickable {
+                                        runCatching { uriHandler.openUri(PORTFOLIO_URL) }
+                                    }
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(36.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(Color(0xFF00ACC1)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Language,
+                                            contentDescription = "Portfolio Website",
+                                            tint = Color.Black,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                    Column {
+                                        Text(
+                                            text = "Portfolio Website",
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = Color.White
+                                        )
+                                        Text(
+                                            text = "the-mehedihasan.vercel.app",
+                                            fontSize = 11.sp,
+                                            color = Color(0xFF8E8E93),
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                                    contentDescription = "Open Portfolio",
+                                    tint = Color(0xFF8E8E93),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    val pickerType = activeSoundPicker
+    if (pickerType != null) {
+        val pickerTitle = when (pickerType) {
+            SoundPickerType.FLIP -> "Flip Leaf Sound"
+            SoundPickerType.AMBIENT -> "Focus Ambience"
+            SoundPickerType.ALARM -> "Pomodoro Alarm"
+        }
+        val options = when (pickerType) {
+            SoundPickerType.FLIP -> FlipSound.entries.map { it.name to it.label }
+            SoundPickerType.AMBIENT -> AmbientSound.entries.map { it.name to it.label }
+            SoundPickerType.ALARM -> AlarmSound.entries.map { it.name to it.label }
+        }
+        val selectedId = when (pickerType) {
+            SoundPickerType.FLIP -> settings.flipSound.name
+            SoundPickerType.AMBIENT -> settings.ambientSound.name
+            SoundPickerType.ALARM -> settings.alarmSound.name
+        }
+        SoundPickerDialog(
+            title = pickerTitle,
+            options = options,
+            selectedId = selectedId,
+            onSelect = { id ->
+                when (pickerType) {
+                    SoundPickerType.FLIP -> {
+                        val next = FlipSound.entries.first { it.name == id }
+                        onUpdateSettings(settings.copy(flipSound = next))
+                        AlertHelper.previewFlipSound(next)
+                    }
+                    SoundPickerType.AMBIENT -> {
+                        val next = AmbientSound.entries.first { it.name == id }
+                        onUpdateSettings(settings.copy(ambientSound = next))
+                        AlertHelper.previewAmbientSound(next)
+                    }
+                    SoundPickerType.ALARM -> {
+                        val next = AlarmSound.entries.first { it.name == id }
+                        onUpdateSettings(settings.copy(alarmSound = next))
+                        AlertHelper.previewAlarmSound(next)
+                    }
+                }
+            },
+            onDismiss = { activeSoundPicker = null }
+        )
+    }
+}
+
+@Composable
+private fun InsetGroupCard(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color(0xFF202023))
+            .border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(16.dp)),
+        content = content
+    )
+}
+
+@Composable
+private fun InsetDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(horizontal = 14.dp),
+        color = Color(0x14FFFFFF)
+    )
+}
+
+@Composable
+private fun SectionLabel(text: String, rightText: String? = null) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = text.uppercase(),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.8.sp,
+            color = Color(0xFF8E8E93)
+        )
+        if (rightText != null) {
+            Text(
+                text = rightText,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                color = Color(0xFF8E8E93)
+            )
         }
     }
 }
 
 @Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text.uppercase(),
-        fontSize = 12.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 1.sp,
-        color = Color(0xFF00ACC1)
-    )
+private fun TestSoundButton(label: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color(0xFF2E2E33))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.PlayArrow,
+            contentDescription = label,
+            tint = Color(0xFF00ACC1),
+            modifier = Modifier.size(13.dp)
+        )
+        Text(
+            text = label,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = Color(0xFF00ACC1)
+        )
+    }
+}
+
+@Composable
+private fun SoundSelectPill(
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (active) Color(0xFF2E2E33) else Color(0xFF262629))
+            .border(
+                width = 1.dp,
+                color = if (active) Color(0x4000ACC1) else Color(0x14FFFFFF),
+                shape = RoundedCornerShape(8.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Text(
+            text = label,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (active) Color(0xFF00ACC1) else Color(0xFFAEAEB2),
+            maxLines = 1
+        )
+        Icon(
+            imageVector = Icons.Rounded.KeyboardArrowDown,
+            contentDescription = "Choose sound",
+            tint = if (active) Color(0xFF00ACC1) else Color(0xFFAEAEB2),
+            modifier = Modifier.size(14.dp)
+        )
+    }
+}
+
+@Composable
+private fun SoundPickerDialog(
+    title: String,
+    options: List<Pair<String, String>>,
+    selectedId: String,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0x99000000))
+                .clickable(onClick = onDismiss)
+                .padding(16.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 310.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(Color(0xFA161618))
+                    .border(1.dp, Color(0x24FFFFFF), RoundedCornerShape(24.dp))
+                    .clickable(enabled = false) {}
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = title,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF262629))
+                            .clickable(onClick = onDismiss),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Close",
+                            tint = Color(0xFFAFAFB4),
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                }
+                HorizontalDivider(color = Color(0x14FFFFFF))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    options.forEach { (id, label) ->
+                        val selected = id == selectedId
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (selected) Color(0x2600ACC1) else Color.Transparent)
+                                .clickable { onSelect(id) }
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = label,
+                                fontSize = 13.sp,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (selected) Color(0xFF00ACC1) else Color(0xFFE5E5EA)
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                if (selected) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = null,
+                                        tint = Color(0xFF00ACC1),
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                                Icon(
+                                    imageVector = Icons.Rounded.PlayArrow,
+                                    contentDescription = "Preview",
+                                    tint = if (selected) Color(0xFF00ACC1) else Color(0xB38E8E93),
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 12.dp, end = 12.dp, bottom = 12.dp, top = 2.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFF262629))
+                        .clickable(onClick = onDismiss)
+                        .padding(vertical = 9.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Done",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
 private fun SettingSwitchRow(
     title: String,
-    subtitle: String,
+    subtitle: String? = null,
+    leadingIcon: ImageVector? = null,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
+    trailingExtra: (@Composable () -> Unit)? = null
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onCheckedChange(!checked) }
-            .padding(vertical = 4.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+        if (leadingIcon != null) {
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (checked) Color(0x2600ACC1) else Color(0x0FFFFFFF)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = leadingIcon,
+                    contentDescription = null,
+                    tint = if (checked) Color(0xFF00ACC1) else Color(0xFF98989E),
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(10.dp))
+        }
+        Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
             Text(text = title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-            Text(text = subtitle, color = Color(0xFF888888), fontSize = 12.sp)
+            if (subtitle != null) {
+                Text(text = subtitle, color = Color(0xFF98989E), fontSize = 11.sp)
+            }
+        }
+        if (trailingExtra != null) {
+            trailingExtra()
+            Spacer(modifier = Modifier.width(8.dp))
         }
         Switch(
             checked = checked,
@@ -414,8 +1735,8 @@ private fun SettingSwitchRow(
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Color.White,
                 checkedTrackColor = Color(0xFF00ACC1),
-                uncheckedThumbColor = Color(0xFFAAAAAA),
-                uncheckedTrackColor = Color(0xFF2B2B2B)
+                uncheckedThumbColor = Color(0xFFAEAEB2),
+                uncheckedTrackColor = Color(0xFF3A3A3E)
             )
         )
     }
@@ -437,7 +1758,7 @@ private fun RgbChannelSlider(
             text = label,
             color = activeColor,
             fontWeight = FontWeight.Bold,
-            fontSize = 13.sp
+            fontSize = 12.sp
         )
         Slider(
             value = value.toFloat(),
@@ -446,7 +1767,8 @@ private fun RgbChannelSlider(
             modifier = Modifier.weight(1f),
             colors = SliderDefaults.colors(
                 thumbColor = activeColor,
-                activeTrackColor = activeColor
+                activeTrackColor = activeColor,
+                inactiveTrackColor = Color(0xFF323236)
             )
         )
         Text(
@@ -454,5 +1776,183 @@ private fun RgbChannelSlider(
             color = Color(0xFFCCCCCC),
             fontSize = 12.sp
         )
+    }
+}
+
+@Composable
+private fun WidgetSetupCard(
+    is24Hour: Boolean,
+    leadingZeroHour: Boolean
+) {
+    val context = LocalContext.current
+    var hintMessage by remember { mutableStateOf<String?>(null) }
+    val fontSpec = remember { resolveClockFontSpec(ClockFont.SWISS_TALL) }
+
+    val now = remember { Date() }
+    val hourText = remember(is24Hour, leadingZeroHour) {
+        val pattern = when {
+            is24Hour -> "HH"
+            leadingZeroHour -> "hh"
+            else -> "h"
+        }
+        SimpleDateFormat(pattern, Locale.ENGLISH).format(now)
+    }
+    val minuteText = remember { SimpleDateFormat("mm", Locale.ENGLISH).format(now) }
+    val amPmText = remember(is24Hour) {
+        if (is24Hour) null else SimpleDateFormat("a", Locale.ENGLISH).format(now).uppercase(Locale.ENGLISH)
+    }
+    val dateLabel = remember {
+        SimpleDateFormat("EEE · MMM dd", Locale.ENGLISH).format(now).uppercase(Locale.ENGLISH)
+    }
+
+    InsetGroupCard {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Live Mini Widget Preview
+            Column(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color(0xFF0B0B0D))
+                    .border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(14.dp))
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 38.dp, height = 34.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFF19191D))
+                            .border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(8.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (amPmText != null) {
+                            Text(
+                                text = amPmText,
+                                fontSize = 7.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF8E8E93),
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(start = 3.dp, top = 2.dp)
+                            )
+                        }
+                        Text(
+                            text = hourText,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = fontSpec.fontFamily,
+                            color = Color(0xFFE2E2E6),
+                            style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false))
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(1.dp)
+                                .background(Color(0xCC000000))
+                                .align(Alignment.Center)
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Box(modifier = Modifier.size(3.dp).clip(CircleShape).background(Color(0xFFDCDCDC)))
+                        Box(modifier = Modifier.size(3.dp).clip(CircleShape).background(Color(0xFFDCDCDC)))
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(width = 38.dp, height = 34.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFF19191D))
+                            .border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(8.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = minuteText,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = fontSpec.fontFamily,
+                            color = Color(0xFFE2E2E6),
+                            style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false))
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(1.dp)
+                                .background(Color(0xCC000000))
+                                .align(Alignment.Center)
+                        )
+                    }
+                }
+                Text(
+                    text = dateLabel,
+                    fontSize = 8.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.1.sp,
+                    color = Color(0xFF98989E)
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Widgets,
+                        contentDescription = null,
+                        tint = Color(0xFF00ACC1),
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = "Clock Widget",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0xFF00ACC1))
+                        .clickable {
+                            val requested = FlipClockWidgetProvider.requestPinWidget(context)
+                            hintMessage = if (requested) {
+                                "Confirm in your launcher prompt to add the widget."
+                            } else {
+                                "Long-press Home screen → Widgets → Flip Clock."
+                            }
+                        }
+                        .padding(vertical = 7.dp, horizontal = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Add to Home",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Black
+                    )
+                }
+                if (hintMessage != null) {
+                    Text(
+                        text = hintMessage.orEmpty(),
+                        fontSize = 10.sp,
+                        lineHeight = 13.sp,
+                        color = Color(0xFF98989E)
+                    )
+                }
+            }
+        }
     }
 }

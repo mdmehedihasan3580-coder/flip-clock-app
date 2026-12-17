@@ -1,4 +1,182 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  ClockFont,
+  ClockTheme,
+  ClockThemeAtmosphere,
+  FlipCardStyle,
+  getClockFontMeta,
+  getClockThemeMeta,
+  hexToRgb,
+  resolveEffectiveCardStyle,
+} from '../types/clock';
+import { measureFontOpticalShift, useFontsLoadedVersion } from '../utils/fontMetrics';
+
+interface ThemeCardVisuals {
+  isPairedCard: boolean;
+  isLightSurface: boolean;
+  fallbackReadableInk: string;
+  topCardBg: string;
+  bottomCardBg: string;
+  borderColor: string | null;
+  cornerRadiusMax: number;
+  showSideHinges: boolean;
+  hingeGradient: string;
+  cardShadow: string;
+  digitGlow: string;
+  fontFamily: string;
+  fontStyle: 'normal' | 'italic';
+  letterSpacing: string;
+  opticalOffsetXEm: number;
+  opticalOffsetYEm: number;
+}
+
+function ensureReadableCardDigitColor(
+  digitColorHex: string,
+  showCardBacking: boolean,
+  isLightSurface: boolean,
+  fallbackInk: string
+): string {
+  if (!showCardBacking) return digitColorHex;
+  const { r, g, b } = hexToRgb(digitColorHex);
+  const max = Math.max(r, g, b) / 255;
+  const min = Math.min(r, g, b) / 255;
+  const saturation = max === 0 ? 0 : (max - min) / max;
+  const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+
+  if (isLightSurface && luminance > 0.52 && saturation < 0.3) {
+    return fallbackInk;
+  }
+  if (!isLightSurface && luminance < 0.18) {
+    return fallbackInk;
+  }
+  return digitColorHex;
+}
+
+function resolveThemeVisuals(
+  theme: ClockTheme,
+  cardStyle: FlipCardStyle | null,
+  digitFont: ClockFont,
+  showCardBacking: boolean
+): ThemeCardVisuals {
+  const fontMeta = getClockFontMeta(digitFont);
+  const shift = measureFontOpticalShift(fontMeta);
+  const effectiveStyle = resolveEffectiveCardStyle(theme, cardStyle);
+  const base = {
+    fontFamily: fontMeta.fontFamily,
+    fontStyle: fontMeta.fontStyle,
+    letterSpacing: fontMeta.letterSpacing,
+    opticalOffsetXEm: shift.xEm,
+    opticalOffsetYEm: shift.yEm,
+  };
+
+  switch (effectiveStyle) {
+    case FlipCardStyle.CLASSIC_SPLIT:
+      return {
+        ...base,
+        isPairedCard: false,
+        isLightSurface: false,
+        fallbackReadableInk: '#F2F2F5',
+        topCardBg: showCardBacking ? '#232428' : 'transparent',
+        bottomCardBg: showCardBacking ? '#191A1D' : 'transparent',
+        borderColor: showCardBacking ? '#32343B' : null,
+        cornerRadiusMax: 18,
+        showSideHinges: showCardBacking,
+        hingeGradient: 'linear-gradient(to bottom, #545864, #282B33)',
+        cardShadow: showCardBacking ? '0 10px 26px rgba(0, 0, 0, 0.55)' : 'none',
+        digitGlow: 'none',
+      };
+    case FlipCardStyle.NORDIC_PAIRED:
+    case FlipCardStyle.NORDIC_SPLIT: {
+      const isPaired = effectiveStyle === FlipCardStyle.NORDIC_PAIRED;
+      return {
+        ...base,
+        isPairedCard: isPaired,
+        isLightSurface: true,
+        fallbackReadableInk: '#252524',
+        topCardBg: showCardBacking ? '#F2EFE8' : 'transparent',
+        bottomCardBg: showCardBacking ? '#E6E2D7' : 'transparent',
+        borderColor: showCardBacking ? '#D7D1C4' : null,
+        cornerRadiusMax: isPaired ? 20 : 18,
+        showSideHinges: showCardBacking,
+        hingeGradient: 'linear-gradient(to bottom, #C8C1B4, #8D877B)',
+        cardShadow: showCardBacking ? '0 8px 24px rgba(37, 37, 36, 0.12)' : 'none',
+        digitGlow: 'none',
+      };
+    }
+    case FlipCardStyle.RETRO_PAIRED:
+    case FlipCardStyle.RETRO_SPLIT: {
+      const isPaired = effectiveStyle === FlipCardStyle.RETRO_PAIRED;
+      return {
+        ...base,
+        isPairedCard: isPaired,
+        isLightSurface: true,
+        fallbackReadableInk: '#3A2416',
+        topCardBg: showCardBacking ? '#F6EEDC' : 'transparent',
+        bottomCardBg: showCardBacking ? '#EAE0C6' : 'transparent',
+        borderColor: showCardBacking ? '#CBB994' : null,
+        cornerRadiusMax: isPaired ? 18 : 16,
+        showSideHinges: showCardBacking,
+        hingeGradient: 'linear-gradient(to bottom, #E4B76A, #8A5D20)',
+        cardShadow: showCardBacking ? '0 12px 28px rgba(14, 7, 3, 0.62)' : 'none',
+        digitGlow: 'none',
+      };
+    }
+    case FlipCardStyle.NEON_PAIRED:
+    case FlipCardStyle.NEON_SPLIT: {
+      const isPaired = effectiveStyle === FlipCardStyle.NEON_PAIRED;
+      return {
+        ...base,
+        isPairedCard: isPaired,
+        isLightSurface: false,
+        fallbackReadableInk: '#68EEFF',
+        topCardBg: showCardBacking ? '#111C3D' : 'transparent',
+        bottomCardBg: showCardBacking ? '#18143B' : 'transparent',
+        borderColor: showCardBacking ? '#2E6FFF' : null,
+        cornerRadiusMax: isPaired ? 20 : 18,
+        showSideHinges: showCardBacking,
+        hingeGradient: 'linear-gradient(to bottom, #66EEFF, #7A4BFF)',
+        cardShadow: showCardBacking
+          ? '0 0 24px rgba(56, 232, 255, 0.24), 0 12px 28px rgba(0, 0, 0, 0.65)'
+          : 'none',
+        digitGlow: '0 0 16px rgba(86, 232, 255, 0.48)',
+      };
+    }
+    case FlipCardStyle.PINE_PAIRED:
+    case FlipCardStyle.PINE_SPLIT: {
+      const isPaired = effectiveStyle === FlipCardStyle.PINE_PAIRED;
+      return {
+        ...base,
+        isPairedCard: isPaired,
+        isLightSurface: false,
+        fallbackReadableInk: '#EDE7D5',
+        topCardBg: showCardBacking ? '#2E3D30' : 'transparent',
+        bottomCardBg: showCardBacking ? '#233025' : 'transparent',
+        borderColor: showCardBacking ? '#405342' : null,
+        cornerRadiusMax: isPaired ? 20 : 18,
+        showSideHinges: showCardBacking,
+        hingeGradient: 'linear-gradient(to bottom, #C8A973, #7D633A)',
+        cardShadow: showCardBacking ? '0 10px 24px rgba(26, 36, 28, 0.26)' : 'none',
+        digitGlow: 'none',
+      };
+    }
+    case FlipCardStyle.CLASSIC_PAIRED:
+    default:
+      return {
+        ...base,
+        isPairedCard: true,
+        isLightSurface: false,
+        fallbackReadableInk: '#DCDCDC',
+        topCardBg: showCardBacking ? '#1F1F1F' : 'transparent',
+        bottomCardBg: showCardBacking ? '#161616' : 'transparent',
+        borderColor: showCardBacking ? '#282828' : null,
+        cornerRadiusMax: 22,
+        showSideHinges: false,
+        hingeGradient: 'none',
+        cardShadow: 'none',
+        digitGlow: 'none',
+      };
+  }
+}
 
 interface FlipDigitPairProps {
   value: string;
@@ -9,7 +187,11 @@ interface FlipDigitPairProps {
   cardWidth: number;
   cardHeight: number;
   fontSize: number;
+  clockTheme?: ClockTheme;
+  cardStyle?: FlipCardStyle | null;
+  digitFont?: ClockFont;
   splitThickness?: number;
+  onFlip?: () => void;
   className?: string;
 }
 
@@ -22,12 +204,58 @@ export const FlipDigitPair: React.FC<FlipDigitPairProps> = ({
   cardWidth,
   cardHeight,
   fontSize,
+  clockTheme = ClockTheme.CLASSIC_PAIRED,
+  cardStyle = null,
+  digitFont,
   splitThickness = 4,
+  onFlip,
   className = '',
 }) => {
+  const fontsVersion = useFontsLoadedVersion();
+  const themeMeta = getClockThemeMeta(clockTheme);
+  const resolvedFont = digitFont ?? themeMeta.defaultFont;
+  const visuals = useMemo(
+    () => resolveThemeVisuals(clockTheme, cardStyle, resolvedFont, showCardBacking),
+    [clockTheme, cardStyle, resolvedFont, showCardBacking, fontsVersion]
+  );
+  const effectiveDigitColor = ensureReadableCardDigitColor(
+    digitColor,
+    showCardBacking,
+    visuals.isLightSurface,
+    visuals.fallbackReadableInk
+  );
+
+  if (visuals.isPairedCard) {
+    const radius = Math.min(
+      visuals.cornerRadiusMax,
+      Math.max(8, Math.round(cardHeight * 0.11))
+    );
+    return (
+      <div className={`flex items-center justify-center ${className}`}>
+        <FlipCardUnit
+          text={value}
+          digitColor={effectiveDigitColor}
+          backgroundColor={backgroundColor}
+          visuals={visuals}
+          animateFlip={animateFlip}
+          width={Math.round(cardWidth * 1.06)}
+          height={cardHeight}
+          fontSize={fontSize}
+          splitThickness={splitThickness}
+          radius={radius}
+          onFlip={onFlip}
+        />
+      </div>
+    );
+  }
+
   const chars = value.split('');
   const gap = Math.max(2, Math.round(cardWidth * 0.06));
   const singleWidth = cardWidth / 2;
+  const radius = Math.min(
+    visuals.cornerRadiusMax,
+    Math.max(6, Math.round(cardHeight * 0.09))
+  );
 
   return (
     <div
@@ -35,93 +263,142 @@ export const FlipDigitPair: React.FC<FlipDigitPairProps> = ({
       style={{ gap: `${gap}px` }}
     >
       {chars.map((ch, idx) => (
-        <FlipSingleDigit
-          key={idx}
-          digit={ch}
-          digitColor={digitColor}
+        <FlipCardUnit
+          key={`${chars.length}-${idx}`}
+          text={ch}
+          digitColor={effectiveDigitColor}
           backgroundColor={backgroundColor}
-          showCardBacking={showCardBacking}
+          visuals={visuals}
           animateFlip={animateFlip}
           width={singleWidth}
           height={cardHeight}
           fontSize={fontSize}
           splitThickness={splitThickness}
+          radius={radius}
+          onFlip={onFlip}
         />
       ))}
     </div>
   );
 };
 
-interface FlipSingleDigitProps {
-  digit: string;
+interface FlipCardUnitProps {
+  text: string;
   digitColor: string;
   backgroundColor: string;
-  showCardBacking: boolean;
+  visuals: ThemeCardVisuals;
   animateFlip: boolean;
   width: number;
   height: number;
   fontSize: number;
-  splitThickness?: number;
+  splitThickness: number;
+  radius: number;
+  onFlip?: () => void;
 }
 
-export const FlipSingleDigit: React.FC<FlipSingleDigitProps> = ({
-  digit,
+const FlipCardUnit: React.FC<FlipCardUnitProps> = ({
+  text,
   digitColor,
   backgroundColor,
-  showCardBacking,
+  visuals,
   animateFlip,
   width,
   height,
   fontSize,
-  splitThickness = 4,
+  splitThickness,
+  radius,
+  onFlip,
 }) => {
-  const [previousDigit, setPreviousDigit] = useState(digit);
-  const [currentDigit, setCurrentDigit] = useState(digit);
+  const [previousText, setPreviousText] = useState(text);
+  const [currentText, setCurrentText] = useState(text);
   const [flipKey, setFlipKey] = useState(0);
   const [isFlipping, setIsFlipping] = useState(false);
   const timerRef = useRef<number | null>(null);
+  const soundTimerRef = useRef<number | null>(null);
+  const onFlipRef = useRef(onFlip);
+  onFlipRef.current = onFlip;
+  const currentTextRef = useRef(text);
+
+  const finishFlip = () => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    setIsFlipping(false);
+    setPreviousText(currentTextRef.current);
+  };
+
+  useLayoutEffect(() => {
+    if (text === currentTextRef.current) return;
+
+    const prev = currentTextRef.current;
+    currentTextRef.current = text;
+
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    if (soundTimerRef.current !== null) {
+      window.clearTimeout(soundTimerRef.current);
+      soundTimerRef.current = null;
+    }
+
+    setPreviousText(prev);
+    setCurrentText(text);
+
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    if (animateFlip && !reducedMotion) {
+      setIsFlipping(true);
+      setFlipKey((k) => k + 1);
+      soundTimerRef.current = window.setTimeout(() => {
+        soundTimerRef.current = null;
+        onFlipRef.current?.();
+      }, 375);
+      timerRef.current = window.setTimeout(() => {
+        timerRef.current = null;
+        setIsFlipping(false);
+        setPreviousText(currentTextRef.current);
+      }, 450);
+    } else {
+      setIsFlipping(false);
+      setPreviousText(text);
+      onFlipRef.current?.();
+    }
+  }, [text, animateFlip]);
 
   useEffect(() => {
-    if (digit !== currentDigit) {
-      if (timerRef.current !== null) {
-        window.clearTimeout(timerRef.current);
-      }
-
-      setPreviousDigit(currentDigit);
-      setCurrentDigit(digit);
-
-      if (animateFlip) {
-        setIsFlipping(true);
-        setFlipKey((k) => k + 1);
-        timerRef.current = window.setTimeout(() => {
-          setIsFlipping(false);
-          setPreviousDigit(digit);
-        }, 430);
-      } else {
-        setIsFlipping(false);
-        setPreviousDigit(digit);
-      }
+    if (!animateFlip && isFlipping) {
+      finishFlip();
     }
-  }, [digit, currentDigit, animateFlip]);
+  }, [animateFlip, isFlipping]);
 
   useEffect(() => {
     return () => {
       if (timerRef.current !== null) {
         window.clearTimeout(timerRef.current);
       }
+      if (soundTimerRef.current !== null) {
+        window.clearTimeout(soundTimerRef.current);
+      }
     };
   }, []);
 
-  const cardBg = showCardBacking ? '#141414' : 'transparent';
-  const radius = Math.min(14, Math.max(6, Math.round(height * 0.08)));
-
   const digitTextStyle: React.CSSProperties = {
     color: digitColor,
-    fontFamily: 'var(--font-display)',
+    fontFamily: visuals.fontFamily,
     fontWeight: 700,
+    fontStyle: visuals.fontStyle,
     fontSize: `${fontSize}px`,
     lineHeight: 1,
+    letterSpacing: visuals.letterSpacing,
     fontVariantNumeric: 'tabular-nums',
+    display: 'inline-block',
+    textAlign: 'center',
+    textShadow: visuals.digitGlow,
+    transform: `translate(${visuals.opticalOffsetXEm.toFixed(4)}em, ${visuals.opticalOffsetYEm.toFixed(4)}em)`,
   };
 
   return (
@@ -131,44 +408,56 @@ export const FlipSingleDigit: React.FC<FlipSingleDigitProps> = ({
         width: `${width}px`,
         height: `${height}px`,
         borderRadius: `${radius}px`,
-        backgroundColor: cardBg,
+        border: visuals.borderColor ? `1px solid ${visuals.borderColor}` : 'none',
+        boxShadow: visuals.cardShadow,
       }}
     >
-      {/* Static Top Half: shows new digit */}
+      {/* Static Top Half: shows new value */}
       <div
         className="flip-half-top absolute inset-0 flex items-center justify-center"
-        style={{ backgroundColor: cardBg }}
+        style={{ backgroundColor: visuals.topCardBg }}
       >
-        <span style={digitTextStyle}>{currentDigit}</span>
+        <span style={digitTextStyle}>{currentText}</span>
       </div>
 
-      {/* Static Bottom Half: shows previous digit while flipping, else current */}
+      {/* Static Bottom Half: shows previous value while flipping, else current */}
       <div
         className="flip-half-bottom absolute inset-0 flex items-center justify-center"
-        style={{ backgroundColor: cardBg }}
+        style={{ backgroundColor: visuals.bottomCardBg }}
       >
-        <span style={digitTextStyle}>{isFlipping ? previousDigit : currentDigit}</span>
+        <span style={digitTextStyle}>{isFlipping ? previousText : currentText}</span>
       </div>
 
-      {/* Active 3D Top Flap (folds down 0deg -> -90deg) */}
+      {/* Active 3D Top Flap (folds down 0deg -> -90deg during 0%..50%) */}
       {animateFlip && isFlipping && (
         <div
           key={`top-${flipKey}`}
-          className="animate-flip-top flip-half-top absolute inset-0 flex items-center justify-center z-10"
-          style={{ backgroundColor: showCardBacking ? '#141414' : backgroundColor }}
+          className="animate-flip-top flip-half-top absolute inset-0 flex items-center justify-center z-10 pointer-events-none"
+          style={{
+            backgroundColor:
+              visuals.topCardBg === 'transparent' ? backgroundColor : visuals.topCardBg,
+          }}
         >
-          <span style={digitTextStyle}>{previousDigit}</span>
+          <span style={digitTextStyle}>{previousText}</span>
         </div>
       )}
 
-      {/* Active 3D Bottom Flap (unfolds 90deg -> 0deg) */}
+      {/* Active 3D Bottom Flap (unfolds 90deg -> 0deg during 50%..100%) */}
       {animateFlip && isFlipping && (
         <div
           key={`bot-${flipKey}`}
-          className="animate-flip-bottom flip-half-bottom absolute inset-0 flex items-center justify-center z-10"
-          style={{ backgroundColor: showCardBacking ? '#141414' : backgroundColor }}
+          onAnimationEnd={(e) => {
+            if (e.animationName === 'flipBottomLeaf') {
+              finishFlip();
+            }
+          }}
+          className="animate-flip-bottom flip-half-bottom absolute inset-0 flex items-center justify-center z-10 pointer-events-none"
+          style={{
+            backgroundColor:
+              visuals.bottomCardBg === 'transparent' ? backgroundColor : visuals.bottomCardBg,
+          }}
         >
-          <span style={digitTextStyle}>{currentDigit}</span>
+          <span style={digitTextStyle}>{currentText}</span>
         </div>
       )}
 
@@ -180,6 +469,62 @@ export const FlipSingleDigit: React.FC<FlipSingleDigitProps> = ({
           backgroundColor,
         }}
       />
+
+      {/* Subtle mechanical side hinges */}
+      {visuals.showSideHinges && (
+        <>
+          <div
+            className="absolute left-0 top-1/2 -translate-y-1/2 z-30 pointer-events-none rounded-r-[2px]"
+            style={{
+              width: '4px',
+              height: '12px',
+              background: visuals.hingeGradient,
+            }}
+          />
+          <div
+            className="absolute right-0 top-1/2 -translate-y-1/2 z-30 pointer-events-none rounded-l-[2px]"
+            style={{
+              width: '4px',
+              height: '12px',
+              background: visuals.hingeGradient,
+            }}
+          />
+        </>
+      )}
+    </div>
+  );
+};
+
+interface FlipColonDotsProps {
+  atmosphere: ClockThemeAtmosphere;
+  cardHeight: number;
+  className?: string;
+}
+
+export const FlipColonDots: React.FC<FlipColonDotsProps> = ({
+  atmosphere,
+  cardHeight,
+  className = '',
+}) => {
+  const dotSize = Math.max(5, Math.min(12, Math.round(cardHeight * 0.048)));
+  const dotGap = Math.max(10, Math.min(36, Math.round(cardHeight * 0.145)));
+  const dotStyle: React.CSSProperties = {
+    width: `${dotSize}px`,
+    height: `${dotSize}px`,
+    borderRadius: '9999px',
+    background: `linear-gradient(180deg, ${atmosphere.colonDotTop} 0%, ${atmosphere.colonDotBottom} 100%)`,
+    border: `1px solid ${atmosphere.colonDotBorder}`,
+    boxShadow: atmosphere.colonDotGlow,
+  };
+
+  return (
+    <div
+      className={`flex flex-col items-center justify-center shrink-0 pointer-events-none ${className}`}
+      style={{ gap: `${dotGap}px` }}
+      aria-hidden="true"
+    >
+      <span style={dotStyle} />
+      <span style={dotStyle} />
     </div>
   );
 };

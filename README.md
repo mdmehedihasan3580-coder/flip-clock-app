@@ -1,16 +1,12 @@
-# Flip Clock Android App
+# Flip Clock (Android & Apple iOS)
 
-Minimalist pure-black OLED **Flip Clock**, **Pomodoro Timer**, and **Stopwatch** for Android — with automatic **Portrait & Landscape** adaptation, 3D flip animation, settings, and a floating color picker.
+Minimalist pure-black OLED **Flip Clock**, **Pomodoro Timer**, and **Stopwatch** for **Android** (`FlipClock.apk`) and **Apple iPhone / iPad** (`FlipClock.ipa`).
 
-## Features
-- **3 Swipeable Modes**: Flip Clock (`AM/PM` & seconds), Pomodoro (`FOCUS` / `BREAK` timer), and Stopwatch (`READY` / `RUNNING` / `PAUSED`).
-- **Portrait & Landscape**: Automatically adapts layout when you rotate your phone (or lock orientation in Settings).
-- **Floating Color Picker**: Tap the cyan pill on the left edge to change digit colors (presets + RGB sliders), background, card backing, and flip animation.
-- **Settings**: 12h/24h format, show/hide seconds, Pomodoro focus/break durations, completion sound & vibration, keep screen awake, and immersive fullscreen.
+## Independent GitHub Actions Releases
+This repository has **two separate GitHub Actions workflows** so Android and Apple builds never wait for each other:
+1. **`Build & Release Android APK`** (`.github/workflows/build-android.yml`) — runs on `ubuntu-latest`, compiles Gradle/Kotlin, and immediately publishes **`FlipClock.apk`** to GitHub Releases.
+2. **`Build & Release Apple IPA`** (`.github/workflows/build-ios.yml`) — runs in parallel on `macos-latest`, bundles the app into `ios/FlipClock`, compiles with Xcode, and publishes **`FlipClock.ipa`** to the release as soon as it finishes.
 
-## How to Get the `.apk` Using GitHub (No PC Tools Needed)
-1. Create a new repository on [GitHub](https://github.com/new) (for example, `flip-clock-app`).
-2. Upload all files and folders from this project folder (`flip-clock-android`) — **make sure the `.github` folder is included**.
-   - *Tip:* In GitHub's web uploader ("uploading an existing file"), drag the contents inside `flip-clock-android` directly into the upload box so `.github`, `app`, `build.gradle.kts`, and `settings.gradle.kts` appear at the top level of the repo.
-3. Wait about **2–3 minutes** for the **Actions** tab (`Build Android APK`) to finish with a green checkmark.
-4. Open your repository's **Releases** page on your Android phone and tap **`FlipClock.apk`** to download and install it!
+## Installation
+- **Android**: Open **Releases** on GitHub and install `FlipClock.apk`.
+- **Apple (iPhone / iPad)**: Open **Releases** on GitHub, download `FlipClock.ipa`, and install it with **AltStore**, **SideStore**, **Sideloadly**, or **TrollStore** (or open the web app in Safari and tap **Share → Add to Home Screen**).

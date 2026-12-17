@@ -1,9 +1,44 @@
+import { execSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
+function resolveReleaseVersion(): string {
+  const refType = process.env.GITHUB_REF_TYPE;
+  const refName = process.env.GITHUB_REF_NAME;
+  if (refType === 'tag' && refName) {
+    return refName.replace(/^v/i, '').trim() || '1.0.0';
+  }
+  if (process.env.VITE_APP_VERSION) {
+    return process.env.VITE_APP_VERSION.replace(/^v/i, '').trim();
+  }
+  try {
+    const tag = execSync('git describe --tags --abbrev=0', { stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString()
+      .trim()
+      .replace(/^v/i, '');
+    if (tag) return tag;
+  } catch {
+    // Fallback when running outside a git repo with tags
+  }
+  try {
+    const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
+      version?: string;
+    };
+    if (pkg.version) return pkg.version;
+  } catch {
+    // Ignore
+  }
+  return '1.0.0';
+}
+
 export default defineConfig({
+  base: './',
   plugins: [react(), tailwindcss()],
+  define: {
+    __APP_VERSION__: JSON.stringify(resolveReleaseVersion()),
+  },
   server: {
     host: '0.0.0.0',
     port: 3000,

@@ -1,0 +1,98 @@
+name: Build & Release Android APK
+
+on:
+  push:
+    branches: [ "main", "master" ]
+    tags: [ "v*", "[0-9]*" ]
+  workflow_dispatch:
+    inputs:
+      version_tag:
+        description: 'Optional release version tag (e.g. v1.2.0)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve release version from tag
+        id: version
+        shell: bash
+        run: |
+          TAG_VER=""
+          if [ -n "${{ github.event.inputs.version_tag }}" ]; then
+            TAG_VER="${{ github.event.inputs.version_tag }}"
+          elif [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG_VER="${{ github.ref_name }}"
+          else
+            TAG_VER="$(git describe --tags --abbrev=0 2>/dev/null || true)"
+          fi
+
+          CLEAN_VER="${TAG_VER#v}"
+          if [ -z "$CLEAN_VER" ]; then
+            CLEAN_VER="1.0.0"
+          fi
+
+          echo "app_version=$CLEAN_VER" >> "$GITHUB_OUTPUT"
+          echo "release_tag=${TAG_VER:-latest}" >> "$GITHUB_OUTPUT"
+          echo "Resolved Android version: $CLEAN_VER (tag: ${TAG_VER:-latest})"
+
+      - name: Restore consistent debug signing keystore
+        shell: bash
+        run: |
+          if [ -f debug.keystore.base64 ] && [ ! -f debug.keystore ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build Android APK
+        run: gradle assembleDebug --no-daemon -PappVersionName="${{ steps.version.outputs.app_version }}"
+
+      - name: Prepare FlipClock.apk
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk FlipClock.apk
+          ls -lh FlipClock.apk
+
+      - name: Upload APK as Workflow Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FlipClock-APK
+          path: FlipClock.apk
+
+      - name: Publish Android APK to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.release_tag }}
+          name: Flip Clock v${{ steps.version.outputs.app_version }}
+          body: |
+            Automated builds for **Flip Clock v${{ steps.version.outputs.app_version }}** (Android and Apple pipelines release independently as soon as each finishes):
+            - **Android**: Download and install `FlipClock.apk`
+            - **Apple (iPhone / iPad)**: Download `FlipClock.ipa`
+          files: FlipClock.apk
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          prerelease: false
+          make_latest: true

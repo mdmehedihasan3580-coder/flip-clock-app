@@ -1,21 +1,82 @@
-import React, { useEffect } from 'react';
-import { X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  AlarmClock,
+  BatteryCharging,
+  Bell,
+  Calendar,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  CloudRain,
+  ExternalLink,
+  Globe,
+  Hash,
+  LayoutGrid,
+  Maximize2,
+  MousePointerClick,
+  Play,
+  RectangleHorizontal,
+  RotateCw,
+  Settings,
+  ShieldCheck,
+  Smartphone,
+  Sun,
+  SunMedium,
+  Timer,
+  Vibrate,
+  Volume2,
+  X,
+} from 'lucide-react';
+import {
+  ALARM_SOUNDS,
+  AMBIENT_SOUNDS,
+  APP_VERSION,
+  AUTHOR_NAME,
   BACKGROUND_PRESETS,
+  CLOCK_FONTS,
+  CLOCK_THEMES,
   ClockSettings,
   DIGIT_COLOR_PRESETS,
+  FLIP_CARD_STYLES,
+  FLIP_SOUNDS,
+  FlipCardStyle,
+  FlipSound,
+  GITHUB_PROFILE_URL,
   ORIENTATION_MODES,
+  PORTFOLIO_URL,
+  getClockFontMeta,
+  getFlipCardStyleMeta,
   hexToRgb,
+  resolveClockThemeAtmosphere,
+  resolveEffectiveCardStyle,
   rgbToHex,
 } from '../types/clock';
+import { FlipColonDots, FlipDigitPair } from './FlipDigits';
+import {
+  playHourlyChime,
+  previewAlarmSound,
+  previewAmbientSound,
+  previewFlipSound,
+} from '../utils/alertHelper';
+import { measureFontOpticalShift, useFontsLoadedVersion } from '../utils/fontMetrics';
 
-interface SheetContainerProps {
+interface PopupContainerProps {
   title: string;
+  subtitle?: string;
   onDismiss: () => void;
+  headerExtra?: React.ReactNode;
   children: React.ReactNode;
 }
 
-const SheetContainer: React.FC<SheetContainerProps> = ({ title, onDismiss, children }) => {
+const ApplePopupDialog: React.FC<PopupContainerProps> = ({
+  title,
+  subtitle,
+  onDismiss,
+  headerExtra,
+  children,
+}) => {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onDismiss();
@@ -26,147 +87,232 @@ const SheetContainer: React.FC<SheetContainerProps> = ({ title, onDismiss, child
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md"
       onClick={onDismiss}
       role="dialog"
       aria-modal="true"
       aria-label={title}
     >
       <div
-        className="animate-sheet-up w-full max-w-[540px] max-h-[84vh] bg-[#141414] text-white rounded-t-[28px] border-t border-x border-[#262626] flex flex-col overflow-hidden shadow-2xl"
+        className="animate-popup-in w-full max-w-[430px] max-h-[86vh] bg-[#161618]/95 text-white rounded-[28px] border border-white/12 flex flex-col overflow-hidden shadow-[0_24px_80px_rgba(0,0,0,0.8)]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Drag Handle */}
-        <div className="pt-3 pb-1 flex justify-center shrink-0">
-          <div className="w-10 h-1 rounded-full bg-[#3A3A3A]" />
-        </div>
-
-        {/* Sheet Header */}
-        <div className="px-5 pt-1 pb-3 flex items-center justify-between shrink-0">
-          <h2 className="text-[18px] font-bold text-white tracking-tight">{title}</h2>
+        {/* Header */}
+        <div className="px-5 pt-4 pb-3 flex items-center justify-between shrink-0">
+          <div className="flex flex-col gap-0.5">
+            <h2 className="text-[18px] font-bold text-white tracking-tight">{title}</h2>
+            {subtitle && <span className="text-[12px] text-[#8E8E93]">{subtitle}</span>}
+          </div>
           <button
             type="button"
             onClick={onDismiss}
             aria-label={`Close ${title}`}
-            className="w-9 h-9 rounded-full flex items-center justify-center text-[#888888] hover:text-white hover:bg-[#222222] transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-full bg-[#262629] flex items-center justify-center text-[#AFAFB4] hover:text-white hover:bg-[#323236] transition-colors cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Scrollable Sheet Body */}
-        <div className="px-5 pb-7 overflow-y-auto flex flex-col gap-4">{children}</div>
+        {headerExtra && <div className="px-5 pb-3 shrink-0">{headerExtra}</div>}
+
+        <div className="h-px bg-white/8 shrink-0" />
+
+        {/* Scrollable Body (uses block + space-y-4 so children NEVER flex-shrink/collapse) */}
+        <div className="apple-scroll px-5 py-4 overflow-y-auto flex-1 min-h-0 space-y-4">
+          {children}
+        </div>
       </div>
     </div>
   );
 };
 
-interface ColorThemeSheetProps {
+interface TimerSettingsSheetProps {
   settings: ClockSettings;
   onUpdateSettings: (updated: ClockSettings) => void;
   onDismiss: () => void;
 }
 
-export const ColorThemeSheet: React.FC<ColorThemeSheetProps> = ({
+const FOCUS_PRESETS = [15, 25, 45, 60];
+const BREAK_PRESETS = [5, 10, 15];
+
+export const TimerSettingsSheet: React.FC<TimerSettingsSheetProps> = ({
   settings,
   onUpdateSettings,
   onDismiss,
 }) => {
-  const { r, g, b } = hexToRgb(settings.digitColorHex);
-
   return (
-    <SheetContainer title="Appearance & Colors" onDismiss={onDismiss}>
-      <div className="flex flex-col gap-3">
-        <span className="text-[13px] font-semibold text-[#9E9E9E]">Digit Color</span>
-        <div className="flex items-center flex-wrap gap-3">
-          {DIGIT_COLOR_PRESETS.map((preset) => {
-            const selected = settings.digitColorHex.toUpperCase() === preset.hex.toUpperCase();
-            return (
-              <button
-                key={preset.hex}
-                type="button"
-                title={preset.name}
-                aria-label={`Digit color ${preset.name}`}
-                onClick={() => onUpdateSettings({ ...settings, digitColorHex: preset.hex })}
-                className="w-9 h-9 rounded-full cursor-pointer transition-transform duration-150 hover:scale-105 active:scale-95"
-                style={{
-                  backgroundColor: preset.hex,
-                  border: selected ? '3px solid #00ACC1' : '1px solid #3A3A3A',
-                }}
+    <ApplePopupDialog
+      title="Time Settings"
+      subtitle="Pomodoro timer"
+      onDismiss={onDismiss}
+    >
+      <InsetGroupCard>
+        <div className="p-3.5 space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-[14px] font-medium text-white">Focus Session</span>
+            <span className="text-[14px] font-semibold text-[#00ACC1] tabular-nums">
+              {settings.pomodoroFocusMinutes} min
+            </span>
+          </div>
+
+          <div className="grid grid-cols-4 gap-2">
+            {FOCUS_PRESETS.map((preset) => {
+              const active = settings.pomodoroFocusMinutes === preset;
+              return (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() =>
+                    onUpdateSettings({ ...settings, pomodoroFocusMinutes: preset })
+                  }
+                  className={`py-1.5 rounded-[10px] text-[12px] font-semibold tabular-nums cursor-pointer transition-colors border ${
+                    active
+                      ? 'bg-[#00ACC1] text-black border-transparent'
+                      : 'bg-[#28282C] text-[#D1D1D6] border-white/6 hover:bg-[#323237]'
+                  }`}
+                >
+                  {preset}m
+                </button>
+              );
+            })}
+          </div>
+
+          <DurationSlider
+            label="Duration"
+            value={settings.pomodoroFocusMinutes}
+            min={1}
+            max={90}
+            onChange={(val) => onUpdateSettings({ ...settings, pomodoroFocusMinutes: val })}
+          />
+
+          <div className="h-px bg-white/8" />
+
+          <div className="flex items-center justify-between">
+            <div className="flex flex-col">
+              <span className="text-[14px] font-medium text-white">Include Break</span>
+              <span className="text-[11px] text-[#98989E]">
+                {settings.pomodoroBreakEnabled
+                  ? 'Rest period after focus'
+                  : 'Continuous focus sessions'}
+              </span>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={settings.pomodoroBreakEnabled}
+              aria-label="Include Break"
+              onClick={() =>
+                onUpdateSettings({
+                  ...settings,
+                  pomodoroBreakEnabled: !settings.pomodoroBreakEnabled,
+                })
+              }
+              className={`relative inline-flex h-[24px] w-[44px] shrink-0 items-center rounded-full transition-colors duration-150 cursor-pointer ${
+                settings.pomodoroBreakEnabled ? 'bg-[#00ACC1]' : 'bg-[#3A3A3E]'
+              }`}
+            >
+              <span
+                className={`inline-block h-[18px] w-[18px] rounded-full transition-transform duration-150 ${
+                  settings.pomodoroBreakEnabled
+                    ? 'translate-x-[23px] bg-white'
+                    : 'translate-x-[3px] bg-[#AEAEB2]'
+                }`}
               />
-            );
-          })}
+            </button>
+          </div>
+
+          {settings.pomodoroBreakEnabled && (
+            <>
+              <div className="flex items-center justify-between pt-1">
+                <span className="text-[13px] font-medium text-[#E5E5EA]">Break Duration</span>
+                <span className="text-[13px] font-semibold text-[#00ACC1] tabular-nums">
+                  {settings.pomodoroBreakMinutes} min
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                {BREAK_PRESETS.map((preset) => {
+                  const active = settings.pomodoroBreakMinutes === preset;
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() =>
+                        onUpdateSettings({ ...settings, pomodoroBreakMinutes: preset })
+                      }
+                      className={`py-1.5 rounded-[10px] text-[12px] font-semibold tabular-nums cursor-pointer transition-colors border ${
+                        active
+                          ? 'bg-[#00ACC1] text-black border-transparent'
+                          : 'bg-[#28282C] text-[#D1D1D6] border-white/6 hover:bg-[#323237]'
+                      }`}
+                    >
+                      {preset}m
+                    </button>
+                  );
+                })}
+              </div>
+
+              <DurationSlider
+                label="Break"
+                value={settings.pomodoroBreakMinutes}
+                min={1}
+                max={30}
+                onChange={(val) => onUpdateSettings({ ...settings, pomodoroBreakMinutes: val })}
+              />
+            </>
+          )}
         </div>
-      </div>
+      </InsetGroupCard>
 
-      {/* Custom RGB Sliders */}
-      <div className="flex flex-col gap-3 pt-1">
-        <RgbChannelSlider
-          label="R"
-          value={r}
-          activeColor="#FF5252"
-          onChange={(newR) =>
-            onUpdateSettings({ ...settings, digitColorHex: rgbToHex(newR, g, b) })
+      <SectionLabel text="Cycle & Alerts" />
+      <InsetGroupCard>
+        <SettingSwitchRow
+          title="Auto-Loop Cycles"
+          subtitle="Start next session automatically"
+          checked={settings.pomodoroAutoLoop}
+          onChange={(checked) => onUpdateSettings({ ...settings, pomodoroAutoLoop: checked })}
+        />
+        <InsetDivider />
+        <SettingSwitchRow
+          title="Focus Ambience"
+          subtitle="Soft rain during focus"
+          checked={settings.ambientFocusSoundEnabled}
+          onChange={(checked) =>
+            onUpdateSettings({ ...settings, ambientFocusSoundEnabled: checked })
+          }
+          trailingExtra={
+            <TestSoundButton onClick={() => previewAmbientSound(settings.ambientSound)} />
           }
         />
-        <RgbChannelSlider
-          label="G"
-          value={g}
-          activeColor="#00E676"
-          onChange={(newG) =>
-            onUpdateSettings({ ...settings, digitColorHex: rgbToHex(r, newG, b) })
+        <InsetDivider />
+        <SettingSwitchRow
+          title="Completion Alarm"
+          subtitle="Chime when timer ends"
+          checked={settings.soundAlertEnabled}
+          onChange={(checked) => onUpdateSettings({ ...settings, soundAlertEnabled: checked })}
+          trailingExtra={
+            <TestSoundButton onClick={() => previewAlarmSound(settings.alarmSound)} />
           }
         />
-        <RgbChannelSlider
-          label="B"
-          value={b}
-          activeColor="#40C4FF"
-          onChange={(newB) =>
-            onUpdateSettings({ ...settings, digitColorHex: rgbToHex(r, g, newB) })
+        <InsetDivider />
+        <SettingSwitchRow
+          title="Flip Leaf Sound"
+          subtitle="Soft click on flip"
+          checked={settings.flipSoundEnabled}
+          onChange={(checked) => onUpdateSettings({ ...settings, flipSoundEnabled: checked })}
+          trailingExtra={<TestSoundButton onClick={() => previewFlipSound(settings.flipSound)} />}
+        />
+        <InsetDivider />
+        <SettingSwitchRow
+          title="Vibration"
+          subtitle="Haptic pulse on finish"
+          checked={settings.vibrationAlertEnabled}
+          onChange={(checked) =>
+            onUpdateSettings({ ...settings, vibrationAlertEnabled: checked })
           }
         />
-      </div>
-
-      <div className="h-px bg-[#262626] my-1" />
-
-      {/* Background Presets */}
-      <div className="flex flex-col gap-2.5">
-        <span className="text-[13px] font-semibold text-[#9E9E9E]">Background</span>
-        <div className="grid grid-cols-3 gap-2">
-          {BACKGROUND_PRESETS.map((preset) => {
-            const selected = settings.backgroundColorHex.toUpperCase() === preset.hex.toUpperCase();
-            return (
-              <button
-                key={preset.hex}
-                type="button"
-                onClick={() => onUpdateSettings({ ...settings, backgroundColorHex: preset.hex })}
-                className="py-2.5 px-2 rounded-xl text-[11px] font-medium text-white text-center whitespace-nowrap truncate cursor-pointer transition-colors"
-                style={{
-                  backgroundColor: preset.hex,
-                  border: selected ? '2px solid #00ACC1' : '1px solid #333333',
-                }}
-              >
-                {preset.name}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <SettingSwitchRow
-        title="Flip Card Backing"
-        subtitle="Show dark tile behind each digit"
-        checked={settings.showCardBacking}
-        onChange={(checked) => onUpdateSettings({ ...settings, showCardBacking: checked })}
-      />
-
-      <SettingSwitchRow
-        title="3D Flip Animation"
-        subtitle="Animate digits when time updates"
-        checked={settings.flipAnimationEnabled}
-        onChange={(checked) => onUpdateSettings({ ...settings, flipAnimationEnabled: checked })}
-      />
-    </SheetContainer>
+      </InsetGroupCard>
+    </ApplePopupDialog>
   );
 };
 
@@ -176,154 +322,1019 @@ interface SettingsSheetProps {
   onDismiss: () => void;
 }
 
+const TABS = ['Theme', 'Clock', 'Sound & Display', 'About'] as const;
+
+type SoundPickerType = 'flip' | 'ambient' | 'alarm';
+
 export const SettingsSheet: React.FC<SettingsSheetProps> = ({
   settings,
   onUpdateSettings,
   onDismiss,
 }) => {
+  const [selectedTab, setSelectedTab] = useState<number>(0);
+  const [showRgbFineTune, setShowRgbFineTune] = useState(false);
+  const [activeSoundPicker, setActiveSoundPicker] = useState<SoundPickerType | null>(null);
+  const [previewDragX, setPreviewDragX] = useState(0);
+  const previewPointerRef = useRef<{ x: number; dragging: boolean } | null>(null);
+  const fontsVersion = useFontsLoadedVersion();
+  const { r, g, b } = hexToRgb(settings.digitColorHex);
+  void fontsVersion;
+
+  const activeFlipLabel =
+    FLIP_SOUNDS.find((s) => s.id === settings.flipSound)?.label ?? 'Classic Leaf';
+  const activeAmbientLabel =
+    AMBIENT_SOUNDS.find((s) => s.id === settings.ambientSound)?.label ?? 'Soft Rain';
+  const activeAlarmLabel =
+    ALARM_SOUNDS.find((s) => s.id === settings.alarmSound)?.label ?? 'Classic';
+
+  const effectiveStyle = resolveEffectiveCardStyle(settings.clockTheme, settings.cardStyle);
+  const activeStyleIdx = Math.max(
+    0,
+    FLIP_CARD_STYLES.findIndex((s) => s.id === effectiveStyle)
+  );
+
+  const stepCardStyle = (delta: number) => {
+    const nextIdx = (activeStyleIdx + delta + FLIP_CARD_STYLES.length) % FLIP_CARD_STYLES.length;
+    onUpdateSettings({
+      ...settings,
+      cardStyle: FLIP_CARD_STYLES[nextIdx].id,
+    });
+  };
+
   return (
-    <SheetContainer title="Settings" onDismiss={onDismiss}>
-      <SectionTitle text="Clock" />
-      <SettingSwitchRow
-        title="24-Hour Format"
-        subtitle="Hide AM/PM and use 00–23 hours"
-        checked={settings.is24Hour}
-        onChange={(checked) => onUpdateSettings({ ...settings, is24Hour: checked })}
-      />
-      <SettingSwitchRow
-        title="Show Seconds"
-        subtitle="Display small flip seconds in corner"
-        checked={settings.showSeconds}
-        onChange={(checked) => onUpdateSettings({ ...settings, showSeconds: checked })}
-      />
-      <SettingSwitchRow
-        title="Leading Zero on Hours"
-        subtitle="Show 02 instead of 2 in 12-hour mode"
-        checked={settings.leadingZeroHour}
-        onChange={(checked) => onUpdateSettings({ ...settings, leadingZeroHour: checked })}
-      />
+    <>
+      <ApplePopupDialog
+      title="Settings"
+      onDismiss={onDismiss}
+      headerExtra={
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-[#232326]">
+          {TABS.map((label, idx) => {
+            const active = idx === selectedTab;
+            return (
+              <button
+                key={label}
+                type="button"
+                onClick={() => setSelectedTab(idx)}
+                className={`py-1.5 px-2 rounded-[9px] text-[11px] whitespace-nowrap cursor-pointer transition-colors ${
+                  idx === 2 ? 'flex-[1.55]' : 'flex-1'
+                } ${
+                  active
+                    ? 'bg-[#3A3A3E] text-white font-semibold'
+                    : 'bg-transparent text-[#8E8E93] font-medium hover:text-[#D1D1D6]'
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      }
+    >
+      {selectedTab === 0 && (() => {
+        const previewAtmosphere = resolveClockThemeAtmosphere(
+          settings.clockTheme,
+          settings.backgroundColorHex
+        );
+        const activeStyleMeta = getFlipCardStyleMeta(effectiveStyle);
 
-      <div className="h-px bg-[#262626] my-1" />
-      <SectionTitle text="Pomodoro Timer" />
+        return (
+        <>
+          {/* Card Style Section & Live Preview Carousel */}
+          <SectionLabel
+            text="Card Style"
+            rightText={`${activeStyleIdx + 1} / ${FLIP_CARD_STYLES.length}`}
+          />
+          <div
+            className="w-full rounded-[18px] border border-white/12 pt-4 pb-3 px-3 flex flex-col items-center justify-center gap-3 transition-all duration-200 relative overflow-hidden select-none touch-pan-y cursor-grab active:cursor-grabbing"
+            style={{ background: previewAtmosphere.canvasBackground }}
+            onPointerDown={(e) => {
+              if ((e.target as HTMLElement).closest('button')) return;
+              previewPointerRef.current = { x: e.clientX, dragging: true };
+            }}
+            onPointerMove={(e) => {
+              const p = previewPointerRef.current;
+              if (!p || !p.dragging) return;
+              const dx = e.clientX - p.x;
+              setPreviewDragX(Math.max(-44, Math.min(44, dx * 0.45)));
+            }}
+            onPointerUp={(e) => {
+              const p = previewPointerRef.current;
+              previewPointerRef.current = null;
+              setPreviewDragX(0);
+              if (!p || !p.dragging) return;
+              const dx = e.clientX - p.x;
+              if (dx <= -36) stepCardStyle(1);
+              else if (dx >= 36) stepCardStyle(-1);
+            }}
+            onPointerCancel={() => {
+              previewPointerRef.current = null;
+              setPreviewDragX(0);
+            }}
+          >
+            {previewAtmosphere.isWoodGrain && (
+              <div
+                className="absolute inset-0 pointer-events-none opacity-25"
+                style={{
+                  backgroundImage:
+                    'repeating-linear-gradient(90deg, rgba(16,8,3,0.45) 0px, rgba(16,8,3,0.45) 2px, transparent 2px, transparent 10px)',
+                }}
+              />
+            )}
 
-      <DurationSlider
-        label="Focus Duration"
-        value={settings.pomodoroFocusMinutes}
-        min={1}
-        max={90}
-        onChange={(val) => onUpdateSettings({ ...settings, pomodoroFocusMinutes: val })}
-      />
+            <div className="relative z-10 w-full flex items-center justify-between gap-1">
+              <button
+                type="button"
+                aria-label="Previous card style"
+                onClick={() => stepCardStyle(-1)}
+                className="w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                style={{
+                  backgroundColor: previewAtmosphere.settingsBtnBg,
+                  color: previewAtmosphere.metaTextColor,
+                }}
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
 
-      <DurationSlider
-        label="Break Duration"
-        value={settings.pomodoroBreakMinutes}
-        min={1}
-        max={30}
-        onChange={(val) => onUpdateSettings({ ...settings, pomodoroBreakMinutes: val })}
-      />
+              <div
+                className="flex items-center justify-center gap-2.5 transition-transform duration-150"
+                style={{ transform: `translateX(${previewDragX}px)` }}
+              >
+                <FlipDigitPair
+                  value="21"
+                  digitColor={settings.digitColorHex}
+                  backgroundColor={previewAtmosphere.splitSeamColor}
+                  showCardBacking={settings.showCardBacking}
+                  animateFlip={false}
+                  cardWidth={64}
+                  cardHeight={72}
+                  fontSize={52}
+                  clockTheme={settings.clockTheme}
+                  cardStyle={settings.cardStyle}
+                  digitFont={settings.digitFont}
+                  splitThickness={2}
+                />
+                <FlipColonDots atmosphere={previewAtmosphere} cardHeight={72} />
+                <FlipDigitPair
+                  value="29"
+                  digitColor={settings.digitColorHex}
+                  backgroundColor={previewAtmosphere.splitSeamColor}
+                  showCardBacking={settings.showCardBacking}
+                  animateFlip={false}
+                  cardWidth={64}
+                  cardHeight={72}
+                  fontSize={52}
+                  clockTheme={settings.clockTheme}
+                  cardStyle={settings.cardStyle}
+                  digitFont={settings.digitFont}
+                  splitThickness={2}
+                />
+              </div>
 
-      <SettingSwitchRow
-        title="Completion Sound"
-        subtitle="Play chime when Pomodoro ends"
-        checked={settings.soundAlertEnabled}
-        onChange={(checked) => onUpdateSettings({ ...settings, soundAlertEnabled: checked })}
-      />
-      <SettingSwitchRow
-        title="Completion Vibration"
-        subtitle="Vibrate when Pomodoro ends"
-        checked={settings.vibrationAlertEnabled}
-        onChange={(checked) => onUpdateSettings({ ...settings, vibrationAlertEnabled: checked })}
-      />
+              <button
+                type="button"
+                aria-label="Next card style"
+                onClick={() => stepCardStyle(1)}
+                className="w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                style={{
+                  backgroundColor: previewAtmosphere.settingsBtnBg,
+                  color: previewAtmosphere.metaTextColor,
+                }}
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
 
-      <div className="h-px bg-[#262626] my-1" />
-      <SectionTitle text="Display & Orientation" />
+            {/* Swipeable Card Style Indicator & 10 Dots */}
+            <div className="relative z-10 flex flex-col items-center gap-1.5">
+              <div className="flex items-center gap-1.5">
+                {FLIP_CARD_STYLES.map((styleMeta) => {
+                  const isDotActive = effectiveStyle === styleMeta.id;
+                  return (
+                    <button
+                      key={styleMeta.id}
+                      type="button"
+                      aria-label={`Select card style ${styleMeta.label}`}
+                      onClick={() =>
+                        onUpdateSettings({ ...settings, cardStyle: styleMeta.id })
+                      }
+                      className="h-1.5 rounded-full transition-all duration-200 cursor-pointer"
+                      style={{
+                        width: isDotActive ? '14px' : '5px',
+                        backgroundColor: isDotActive
+                          ? '#00ACC1'
+                          : previewAtmosphere.isLightCanvas
+                            ? 'rgba(37,37,36,0.28)'
+                            : 'rgba(255,255,255,0.28)',
+                      }}
+                    />
+                  );
+                })}
+              </div>
+              <span
+                className="text-[10px] font-semibold tracking-[0.08em] uppercase"
+                style={{
+                  color: previewAtmosphere.metaTextColor,
+                  opacity: 0.78,
+                }}
+              >
+                {activeStyleMeta.label}
+              </span>
+            </div>
+          </div>
 
-      <div className="grid grid-cols-3 gap-2">
-        {ORIENTATION_MODES.map((mode) => {
-          const selected = settings.orientationMode === mode.id;
-          return (
-            <button
-              key={mode.id}
-              type="button"
-              onClick={() => onUpdateSettings({ ...settings, orientationMode: mode.id })}
-              className={`py-2.5 px-2 rounded-[10px] text-[11px] font-semibold whitespace-nowrap truncate cursor-pointer transition-colors ${
-                selected
-                  ? 'bg-[#00ACC1] text-black'
-                  : 'bg-[#222222] text-white hover:bg-[#2C2C2C]'
-              }`}
+          {/* Clock Themes (3x2 visual-only grid) */}
+          <SectionLabel text="Clock Themes" />
+          <div className="grid grid-cols-3 gap-2">
+            {CLOCK_THEMES.map((theme) => {
+              const selected = settings.clockTheme === theme.id;
+              const themeFont = getClockFontMeta(theme.defaultFont);
+              const shift = measureFontOpticalShift(themeFont);
+              return (
+                <button
+                  key={theme.id}
+                  type="button"
+                  title={theme.label}
+                  aria-label={theme.label}
+                  onClick={() =>
+                    onUpdateSettings({
+                      ...settings,
+                      clockTheme: theme.id,
+                      cardStyle: null,
+                      digitFont: theme.defaultFont,
+                      digitColorHex: theme.defaultDigitColorHex,
+                      backgroundColorHex: theme.defaultBackgroundColorHex,
+                      showCardBacking: theme.defaultCardBacking,
+                    })
+                  }
+                  className={`h-[56px] rounded-[14px] flex items-center justify-center p-2 cursor-pointer transition-all duration-150 ${
+                    selected
+                      ? 'border-2 border-[#00ACC1] scale-[1.01]'
+                      : 'border border-white/12 hover:border-white/25'
+                  }`}
+                  style={{ background: theme.previewSwatchGradient }}
+                >
+                  <div
+                    className="relative w-12 h-8 rounded-[6px] flex items-center justify-center text-[17px] font-bold leading-none shadow-sm overflow-hidden"
+                    style={{
+                      backgroundColor: theme.previewCardBg,
+                      color: theme.defaultDigitColorHex,
+                      fontFamily: themeFont.fontFamily,
+                      fontStyle: themeFont.fontStyle,
+                    }}
+                  >
+                    <span
+                      style={{
+                        transform: `translate(${shift.xEm.toFixed(4)}em, ${shift.yEm.toFixed(4)}em)`,
+                      }}
+                    >
+                      29
+                    </span>
+                    <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-px bg-black/30 pointer-events-none" />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Digit Font (3x2 visual-only grid) */}
+          <SectionLabel text="Digit Font" />
+          <div className="grid grid-cols-3 gap-2">
+            {CLOCK_FONTS.map((font) => {
+              const selected = settings.digitFont === font.id;
+              const shift = measureFontOpticalShift(font);
+              return (
+                <button
+                  key={font.id}
+                  type="button"
+                  title={font.label}
+                  aria-label={font.label}
+                  onClick={() => onUpdateSettings({ ...settings, digitFont: font.id })}
+                  className={`relative h-[50px] rounded-[13px] flex items-center justify-center overflow-hidden cursor-pointer transition-colors ${
+                    selected
+                      ? 'bg-[#1D2B2E] border-[1.5px] border-[#00ACC1]'
+                      : 'bg-[#202023] border border-white/8 hover:bg-[#27272B]'
+                  }`}
+                >
+                  <span
+                    className="text-[23px] font-bold leading-none text-white tabular-nums"
+                    style={{
+                      fontFamily: font.fontFamily,
+                      fontStyle: font.fontStyle,
+                      letterSpacing: font.letterSpacing,
+                      transform: `translate(${shift.xEm.toFixed(4)}em, ${shift.yEm.toFixed(4)}em)`,
+                    }}
+                  >
+                    29
+                  </span>
+                  <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-px bg-black/35 pointer-events-none" />
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Minimal Colors & Style */}
+          <SectionLabel text="Colors & Style" />
+          <InsetGroupCard>
+            <div className="px-3.5 py-3 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[13px] font-medium text-white">Digit Color</span>
+                <button
+                  type="button"
+                  onClick={() => setShowRgbFineTune((v) => !v)}
+                  className="text-[11.5px] font-semibold text-[#00ACC1] cursor-pointer hover:opacity-80 transition-opacity"
+                >
+                  {showRgbFineTune ? 'Done' : 'Custom RGB'}
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                {DIGIT_COLOR_PRESETS.map((preset) => {
+                  const selected =
+                    settings.digitColorHex.toUpperCase() === preset.hex.toUpperCase();
+                  return (
+                    <button
+                      key={preset.hex}
+                      type="button"
+                      title={preset.name}
+                      aria-label={`Digit color ${preset.name}`}
+                      onClick={() =>
+                        onUpdateSettings({ ...settings, digitColorHex: preset.hex })
+                      }
+                      className={`w-7 h-7 rounded-full cursor-pointer transition-transform duration-150 hover:scale-105 active:scale-95 ${
+                        selected
+                          ? 'ring-2 ring-[#00ACC1] ring-offset-2 ring-offset-[#202023]'
+                          : 'border border-white/18'
+                      }`}
+                      style={{ backgroundColor: preset.hex }}
+                    />
+                  );
+                })}
+              </div>
+
+              {showRgbFineTune && (
+                <div className="space-y-2 pt-1.5">
+                  <RgbChannelSlider
+                    label="R"
+                    value={r}
+                    activeColor="#FF5252"
+                    onChange={(newR) =>
+                      onUpdateSettings({ ...settings, digitColorHex: rgbToHex(newR, g, b) })
+                    }
+                  />
+                  <RgbChannelSlider
+                    label="G"
+                    value={g}
+                    activeColor="#00E676"
+                    onChange={(newG) =>
+                      onUpdateSettings({ ...settings, digitColorHex: rgbToHex(r, newG, b) })
+                    }
+                  />
+                  <RgbChannelSlider
+                    label="B"
+                    value={b}
+                    activeColor="#40C4FF"
+                    onChange={(newB) =>
+                      onUpdateSettings({ ...settings, digitColorHex: rgbToHex(r, g, newB) })
+                    }
+                  />
+                </div>
+              )}
+            </div>
+            <InsetDivider />
+            <div className="px-3.5 py-2.5 flex items-center justify-between gap-3">
+              <span className="text-[13px] font-medium text-white shrink-0">Background</span>
+              <div className="flex items-center gap-1.5">
+                {BACKGROUND_PRESETS.map((preset) => {
+                  const selected =
+                    settings.backgroundColorHex.toUpperCase() === preset.hex.toUpperCase();
+                  return (
+                    <button
+                      key={preset.hex}
+                      type="button"
+                      onClick={() =>
+                        onUpdateSettings({ ...settings, backgroundColorHex: preset.hex })
+                      }
+                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                        selected
+                          ? 'text-white border-[1.5px] border-[#00ACC1]'
+                          : 'text-[#AEAEB2] border border-white/10 hover:text-white'
+                      }`}
+                      style={{ backgroundColor: preset.hex }}
+                    >
+                      {preset.name
+                        .replace('Pure ', '')
+                        .replace('Deep ', '')
+                        .replace(' Black', '')
+                        .replace(' Slate', '')}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <InsetDivider />
+            <SettingSwitchRow
+              title="Card Backing"
+              subtitle="Plates behind digits"
+              checked={settings.showCardBacking}
+              onChange={(checked) =>
+                onUpdateSettings({ ...settings, showCardBacking: checked })
+              }
+            />
+            <InsetDivider />
+            <SettingSwitchRow
+              title="3D Flip Motion"
+              subtitle="Animate leaf flip"
+              checked={settings.flipAnimationEnabled}
+              onChange={(checked) =>
+                onUpdateSettings({ ...settings, flipAnimationEnabled: checked })
+              }
+            />
+          </InsetGroupCard>
+        </>
+        );
+      })()}
+
+      {selectedTab === 1 && (
+        <>
+          <SectionLabel text="Time Format" />
+          <InsetGroupCard>
+            <SettingSwitchRow
+              icon={<Clock className="w-4 h-4" />}
+              title="24-Hour Format"
+              checked={settings.is24Hour}
+              onChange={(checked) => onUpdateSettings({ ...settings, is24Hour: checked })}
+            />
+            <InsetDivider />
+            <SettingSwitchRow
+              icon={<Timer className="w-4 h-4" />}
+              title="Show Seconds"
+              checked={settings.showSeconds}
+              onChange={(checked) => onUpdateSettings({ ...settings, showSeconds: checked })}
+            />
+            <InsetDivider />
+            <SettingSwitchRow
+              icon={<Hash className="w-4 h-4" />}
+              title="Leading Zero"
+              checked={settings.leadingZeroHour}
+              onChange={(checked) =>
+                onUpdateSettings({ ...settings, leadingZeroHour: checked })
+              }
+            />
+            <InsetDivider />
+            <SettingSwitchRow
+              icon={<Calendar className="w-4 h-4" />}
+              title="Show Date"
+              checked={settings.showDate}
+              onChange={(checked) => onUpdateSettings({ ...settings, showDate: checked })}
+            />
+            <InsetDivider />
+            <SettingSwitchRow
+              icon={<BatteryCharging className="w-4 h-4" />}
+              title="Battery & Charging"
+              checked={settings.showBattery}
+              onChange={(checked) => onUpdateSettings({ ...settings, showBattery: checked })}
+            />
+          </InsetGroupCard>
+
+          <SectionLabel text="Orientation" />
+          <div className="grid grid-cols-3 gap-2">
+            {ORIENTATION_MODES.map((mode) => {
+              const selected = settings.orientationMode === mode.id;
+              const modeIcon =
+                mode.id === 'AUTO' ? (
+                  <RotateCw className="w-4 h-4" />
+                ) : mode.id === 'PORTRAIT' ? (
+                  <Smartphone className="w-4 h-4" />
+                ) : (
+                  <RectangleHorizontal className="w-4 h-4" />
+                );
+              return (
+                <button
+                  key={mode.id}
+                  type="button"
+                  onClick={() => onUpdateSettings({ ...settings, orientationMode: mode.id })}
+                  className={`py-2.5 px-2 rounded-xl flex flex-col items-center justify-center gap-1.5 text-[11px] font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                    selected
+                      ? 'bg-[#00ACC1] text-black'
+                      : 'bg-[#202023] border border-white/8 text-[#D1D1D6] hover:bg-[#2A2A2E] hover:text-white'
+                  }`}
+                >
+                  {modeIcon}
+                  <span className="truncate max-w-full">{mode.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <SectionLabel text="Home Screen Widget" />
+          <WidgetPreviewCard
+            is24Hour={settings.is24Hour}
+            leadingZeroHour={settings.leadingZeroHour}
+          />
+        </>
+      )}
+
+      {selectedTab === 2 && (
+        <>
+          <SectionLabel text="Sound & Haptics" />
+          <InsetGroupCard>
+            <SettingSwitchRow
+              icon={<Volume2 className="w-4 h-4" />}
+              title="Flip Leaf Sound"
+              checked={settings.flipSoundEnabled}
+              onChange={(checked) =>
+                onUpdateSettings({ ...settings, flipSoundEnabled: checked })
+              }
+              trailingExtra={
+                <SoundSelectPill
+                  label={activeFlipLabel}
+                  active={settings.flipSoundEnabled}
+                  onClick={() => setActiveSoundPicker('flip')}
+                />
+              }
+            />
+            <InsetDivider />
+            <SettingSwitchRow
+              icon={<CloudRain className="w-4 h-4" />}
+              title="Focus Ambience"
+              checked={settings.ambientFocusSoundEnabled}
+              onChange={(checked) =>
+                onUpdateSettings({ ...settings, ambientFocusSoundEnabled: checked })
+              }
+              trailingExtra={
+                <SoundSelectPill
+                  label={activeAmbientLabel}
+                  active={settings.ambientFocusSoundEnabled}
+                  onClick={() => setActiveSoundPicker('ambient')}
+                />
+              }
+            />
+            <InsetDivider />
+            <SettingSwitchRow
+              icon={<Bell className="w-4 h-4" />}
+              title="Pomodoro Alarm"
+              checked={settings.soundAlertEnabled}
+              onChange={(checked) =>
+                onUpdateSettings({ ...settings, soundAlertEnabled: checked })
+              }
+              trailingExtra={
+                <SoundSelectPill
+                  label={activeAlarmLabel}
+                  active={settings.soundAlertEnabled}
+                  onClick={() => setActiveSoundPicker('alarm')}
+                />
+              }
+            />
+            <InsetDivider />
+            <SettingSwitchRow
+              icon={<AlarmClock className="w-4 h-4" />}
+              title="Hourly Chime"
+              checked={settings.hourlyChimeEnabled}
+              onChange={(checked) =>
+                onUpdateSettings({ ...settings, hourlyChimeEnabled: checked })
+              }
+              trailingExtra={<TestSoundButton onClick={playHourlyChime} />}
+            />
+            <InsetDivider />
+            <SettingSwitchRow
+              icon={<Vibrate className="w-4 h-4" />}
+              title="Vibration Alert"
+              checked={settings.vibrationAlertEnabled}
+              onChange={(checked) =>
+                onUpdateSettings({ ...settings, vibrationAlertEnabled: checked })
+              }
+            />
+          </InsetGroupCard>
+
+          <SectionLabel text="Screen & Controls" />
+          <InsetGroupCard>
+            <SettingSwitchRow
+              icon={<Sun className="w-4 h-4" />}
+              title="Keep Screen Awake"
+              checked={settings.keepScreenOn}
+              onChange={(checked) =>
+                onUpdateSettings({ ...settings, keepScreenOn: checked })
+              }
+            />
+            <InsetDivider />
+            <SettingSwitchRow
+              icon={<ShieldCheck className="w-4 h-4" />}
+              title="OLED Burn-in Guard"
+              checked={settings.oledBurnInProtection}
+              onChange={(checked) =>
+                onUpdateSettings({ ...settings, oledBurnInProtection: checked })
+              }
+            />
+            <InsetDivider />
+            <SettingSwitchRow
+              icon={<MousePointerClick className="w-4 h-4" />}
+              title="Double-Tap Start/Pause"
+              checked={settings.doubleTapPauseEnabled}
+              onChange={(checked) =>
+                onUpdateSettings({ ...settings, doubleTapPauseEnabled: checked })
+              }
+            />
+            <InsetDivider />
+            <SettingSwitchRow
+              icon={<SunMedium className="w-4 h-4" />}
+              title="Swipe Brightness"
+              checked={settings.swipeBrightnessEnabled}
+              onChange={(checked) =>
+                onUpdateSettings({ ...settings, swipeBrightnessEnabled: checked })
+              }
+            />
+            <InsetDivider />
+            <SettingSwitchRow
+              icon={<Maximize2 className="w-4 h-4" />}
+              title="Immersive Fullscreen"
+              checked={settings.immersiveFullscreen}
+              onChange={(checked) =>
+                onUpdateSettings({ ...settings, immersiveFullscreen: checked })
+              }
+            />
+            <InsetDivider />
+            <SettingSwitchRow
+              icon={<Settings className="w-4 h-4" />}
+              title="Corner Settings Button"
+              checked={settings.showFloatingColorButton}
+              onChange={(checked) =>
+                onUpdateSettings({ ...settings, showFloatingColorButton: checked })
+              }
+            />
+          </InsetGroupCard>
+        </>
+      )}
+
+      {selectedTab === 3 && (
+        <>
+          <div className="w-full rounded-2xl bg-[#202023] border border-white/8 p-5 flex flex-col items-center text-center gap-2.5">
+            <div className="w-16 h-16 rounded-[16px] bg-black border border-white/14 flex items-center justify-center overflow-hidden shadow-inner">
+              <svg
+                viewBox="18 18 72 72"
+                className="w-full h-full"
+                aria-label="Flip Clock 11 11 Icon"
+              >
+                <rect x="24.5" y="34" width="28" height="40" rx="5" fill="#2E2E35" />
+                <path
+                  d="M29.5,34.8 L47.5,34.8 A4.2,4.2 0 0,1 51.7,39.0 L51.7,53.2 L25.3,53.2 L25.3,39.0 A4.2,4.2 0 0,1 29.5,34.8 Z"
+                  fill="#212126"
+                />
+                <path
+                  d="M25.3,54.8 L51.7,54.8 L51.7,69.0 A4.2,4.2 0 0,1 47.5,73.2 L29.5,73.2 A4.2,4.2 0 0,1 25.3,69.0 Z"
+                  fill="#17171B"
+                />
+                <rect x="55.5" y="34" width="28" height="40" rx="5" fill="#2E2E35" />
+                <path
+                  d="M60.5,34.8 L78.5,34.8 A4.2,4.2 0 0,1 82.7,39.0 L82.7,53.2 L56.3,53.2 L56.3,39.0 A4.2,4.2 0 0,1 60.5,34.8 Z"
+                  fill="#212126"
+                />
+                <path
+                  d="M56.3,54.8 L82.7,54.8 L82.7,69.0 A4.2,4.2 0 0,1 78.5,73.2 L60.5,73.2 A4.2,4.2 0 0,1 56.3,69.0 Z"
+                  fill="#17171B"
+                />
+                <path
+                  d="M32.8,41.5 L36.8,41.5 L36.8,66.5 L32.8,66.5 L32.8,45.4 L29.8,47.4 L29.8,44.3 Z"
+                  fill="#E6E6EA"
+                />
+                <path
+                  d="M42.6,41.5 L46.6,41.5 L46.6,66.5 L42.6,66.5 L42.6,45.4 L39.6,47.4 L39.6,44.3 Z"
+                  fill="#E6E6EA"
+                />
+                <path
+                  d="M63.8,41.5 L67.8,41.5 L67.8,66.5 L63.8,66.5 L63.8,45.4 L60.8,47.4 L60.8,44.3 Z"
+                  fill="#E6E6EA"
+                />
+                <path
+                  d="M73.6,41.5 L77.6,41.5 L77.6,66.5 L73.6,66.5 L73.6,45.4 L70.6,47.4 L70.6,44.3 Z"
+                  fill="#E6E6EA"
+                />
+                <rect x="24" y="53.1" width="60" height="1.8" fill="#000000" />
+                <rect x="24.5" y="52.4" width="1.5" height="3.2" fill="#3F3F48" />
+                <rect x="51.0" y="52.4" width="1.5" height="3.2" fill="#3F3F48" />
+                <rect x="55.5" y="52.4" width="1.5" height="3.2" fill="#3F3F48" />
+                <rect x="82.0" y="52.4" width="1.5" height="3.2" fill="#3F3F48" />
+              </svg>
+            </div>
+            <div>
+              <div className="text-[17px] font-semibold text-white tracking-tight">Flip Clock</div>
+              <div className="text-[12px] text-[#98989E]">
+                Clock · Pomodoro · Stopwatch
+              </div>
+            </div>
+          </div>
+
+          <SectionLabel text="App Information" />
+          <InsetGroupCard>
+            <div className="px-3.5 py-3 flex items-center justify-between gap-3">
+              <span className="text-[14px] font-medium text-white">App Version</span>
+              <span className="text-[13px] font-semibold text-[#00ACC1] tabular-nums shrink-0">
+                v{APP_VERSION}
+              </span>
+            </div>
+            <InsetDivider />
+            <div className="px-3.5 py-3 flex items-center justify-between">
+              <span className="text-[14px] font-medium text-white">Developed By</span>
+              <span className="text-[13px] font-semibold text-[#E5E5EA]">{AUTHOR_NAME}</span>
+            </div>
+          </InsetGroupCard>
+
+          <SectionLabel text="Developer Profile" />
+          <div className="space-y-2.5">
+            <a
+              href={GITHUB_PROFILE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full rounded-2xl bg-[#24292F] hover:bg-[#2D333B] border border-white/14 px-4 py-3.5 flex items-center justify-between transition-colors cursor-pointer group"
             >
-              {mode.label}
-            </button>
-          );
-        })}
-      </div>
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-white text-[#161618] flex items-center justify-center shrink-0">
+                  <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current" aria-hidden="true">
+                    <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.11.78-.25.78-.55 0-.27-.01-1.17-.02-2.12-3.2.69-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.67.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+                  </svg>
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[14px] font-semibold text-white">GitHub</div>
+                  <div className="text-[11px] text-[#8E8E93] truncate">
+                    github.com/mdmehedihasan3580-coder
+                  </div>
+                </div>
+              </div>
+              <ExternalLink className="w-4 h-4 text-[#8E8E93] group-hover:text-white transition-colors shrink-0" />
+            </a>
 
-      <SettingSwitchRow
-        title="Keep Screen Awake"
-        subtitle="Prevent screen from sleeping while open"
-        checked={settings.keepScreenOn}
-        onChange={(checked) => onUpdateSettings({ ...settings, keepScreenOn: checked })}
-      />
-      <SettingSwitchRow
-        title="Immersive Fullscreen"
-        subtitle="Toggle browser fullscreen mode"
-        checked={settings.immersiveFullscreen}
-        onChange={(checked) => onUpdateSettings({ ...settings, immersiveFullscreen: checked })}
-      />
-      <SettingSwitchRow
-        title="Floating Color Button"
-        subtitle="Show quick color picker tab on left edge"
-        checked={settings.showFloatingColorButton}
-        onChange={(checked) =>
-          onUpdateSettings({ ...settings, showFloatingColorButton: checked })
+            <a
+              href={PORTFOLIO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full rounded-2xl bg-[#1A262B] hover:bg-[#213138] border border-[#00ACC1]/30 px-4 py-3.5 flex items-center justify-between transition-colors cursor-pointer group"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-[#00ACC1] text-black flex items-center justify-center shrink-0">
+                  <Globe className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[14px] font-semibold text-white">Portfolio Website</div>
+                  <div className="text-[11px] text-[#8E8E93] truncate">
+                    the-mehedihasan.vercel.app
+                  </div>
+                </div>
+              </div>
+              <ExternalLink className="w-4 h-4 text-[#8E8E93] group-hover:text-white transition-colors shrink-0" />
+            </a>
+          </div>
+        </>
+      )}
+    </ApplePopupDialog>
+
+    {activeSoundPicker && (
+      <SoundPickerPopup
+        title={
+          activeSoundPicker === 'flip'
+            ? 'Flip Leaf Sound'
+            : activeSoundPicker === 'ambient'
+              ? 'Focus Ambience'
+              : 'Pomodoro Alarm'
         }
+        options={
+          activeSoundPicker === 'flip'
+            ? FLIP_SOUNDS.map((s) => ({ id: s.id, label: s.label }))
+            : activeSoundPicker === 'ambient'
+              ? AMBIENT_SOUNDS.map((s) => ({ id: s.id, label: s.label }))
+              : ALARM_SOUNDS.map((s) => ({ id: s.id, label: s.label }))
+        }
+        selectedId={
+          activeSoundPicker === 'flip'
+            ? settings.flipSound
+            : activeSoundPicker === 'ambient'
+              ? settings.ambientSound
+              : settings.alarmSound
+        }
+        onSelect={(id) => {
+          if (activeSoundPicker === 'flip') {
+            const next = id as FlipSound;
+            onUpdateSettings({ ...settings, flipSound: next });
+            previewFlipSound(next);
+          } else if (activeSoundPicker === 'ambient') {
+            const next = AMBIENT_SOUNDS.find((a) => a.id === id)?.id;
+            if (next) {
+              onUpdateSettings({ ...settings, ambientSound: next });
+              previewAmbientSound(next);
+            }
+          } else {
+            const next = ALARM_SOUNDS.find((a) => a.id === id)?.id;
+            if (next) {
+              onUpdateSettings({ ...settings, alarmSound: next });
+              previewAlarmSound(next);
+            }
+          }
+        }}
+        onDismiss={() => setActiveSoundPicker(null)}
       />
-    </SheetContainer>
+    )}
+    </>
   );
 };
 
-const SectionTitle: React.FC<{ text: string }> = ({ text }) => (
-  <h3 className="text-[12px] font-bold tracking-[0.08em] uppercase text-[#00ACC1]">{text}</h3>
+const InsetGroupCard: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className="w-full rounded-2xl bg-[#202023] border border-white/8 overflow-hidden">
+    {children}
+  </div>
 );
 
-interface SettingSwitchRowProps {
+const InsetDivider: React.FC = () => <div className="h-px bg-white/8 mx-3.5" />;
+
+const SectionLabel: React.FC<{ text: string; rightText?: string }> = ({
+  text,
+  rightText,
+}) => (
+  <div className="flex items-center justify-between">
+    <h3 className="text-[11px] font-semibold tracking-[0.08em] uppercase text-[#8E8E93]">
+      {text}
+    </h3>
+    {rightText && (
+      <span className="text-[11px] font-medium text-[#8E8E93] tabular-nums">{rightText}</span>
+    )}
+  </div>
+);
+
+const TestSoundButton: React.FC<{ onClick: () => void }> = ({ onClick }) => (
+  <button
+    type="button"
+    onClick={(e) => {
+      e.stopPropagation();
+      onClick();
+    }}
+    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#2E2E33] text-[#00ACC1] text-[11px] font-semibold hover:bg-[#38383E] transition-colors cursor-pointer shrink-0"
+  >
+    <Play className="w-3 h-3 fill-[#00ACC1]" />
+    Test
+  </button>
+);
+
+const SoundSelectPill: React.FC<{
+  label: string;
+  active: boolean;
+  onClick: () => void;
+}> = ({ label, active, onClick }) => (
+  <button
+    type="button"
+    onClick={(e) => {
+      e.stopPropagation();
+      onClick();
+    }}
+    onKeyDown={(e) => e.stopPropagation()}
+    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer shrink-0 ${
+      active
+        ? 'bg-[#2E2E33] border-[#00ACC1]/25 text-[#00ACC1] hover:bg-[#38383E]'
+        : 'bg-[#262629] border-white/8 text-[#AEAEB2] hover:bg-[#323236] hover:text-white'
+    }`}
+  >
+    <span className="truncate max-w-[96px]">{label}</span>
+    <ChevronDown className="w-3 h-3 shrink-0 opacity-85" />
+  </button>
+);
+
+const SoundPickerPopup: React.FC<{
   title: string;
-  subtitle: string;
+  options: { id: string; label: string }[];
+  selectedId: string;
+  onSelect: (id: string) => void;
+  onDismiss: () => void;
+}> = ({ title, options, selectedId, onSelect, onDismiss }) => {
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onDismiss();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onDismiss]);
+
+  return (
+    <div
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+      onClick={onDismiss}
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+    >
+      <div
+        className="animate-popup-in w-full max-w-[310px] bg-[#161618]/98 text-white rounded-[24px] border border-white/14 shadow-[0_24px_70px_rgba(0,0,0,0.85)] overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="px-4 py-3 flex items-center justify-between border-b border-white/8">
+          <h3 className="text-[15px] font-bold text-white">{title}</h3>
+          <button
+            type="button"
+            onClick={onDismiss}
+            aria-label={`Close ${title}`}
+            className="w-7 h-7 rounded-full bg-[#262629] flex items-center justify-center text-[#AFAFB4] hover:text-white hover:bg-[#323236] transition-colors cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+        <div className="p-2 space-y-1">
+          {options.map((opt) => {
+            const selected = opt.id === selectedId;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => onSelect(opt.id)}
+                className={`w-full px-3.5 py-2.5 rounded-xl flex items-center justify-between text-[13px] font-medium transition-colors cursor-pointer ${
+                  selected
+                    ? 'bg-[#00ACC1]/15 text-[#00ACC1] font-semibold'
+                    : 'text-[#E5E5EA] hover:bg-white/[0.06]'
+                }`}
+              >
+                <span>{opt.label}</span>
+                <span className="inline-flex items-center gap-2 shrink-0">
+                  {selected && <Check className="w-4 h-4 text-[#00ACC1]" />}
+                  <Play
+                    className={`w-3 h-3 ${
+                      selected
+                        ? 'fill-[#00ACC1] text-[#00ACC1]'
+                        : 'fill-[#8E8E93] text-[#8E8E93] opacity-70'
+                    }`}
+                  />
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="px-3 pb-3 pt-1">
+          <button
+            type="button"
+            onClick={onDismiss}
+            className="w-full py-2 rounded-xl bg-[#262629] hover:bg-[#323236] text-[13px] font-semibold text-white transition-colors cursor-pointer"
+          >
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+interface SettingSwitchRowProps {
+  icon?: React.ReactNode;
+  title: string;
+  subtitle?: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
+  trailingExtra?: React.ReactNode;
 }
 
 const SettingSwitchRow: React.FC<SettingSwitchRowProps> = ({
+  icon,
   title,
   subtitle,
   checked,
   onChange,
+  trailingExtra,
 }) => (
-  <button
-    type="button"
+  <div
     role="switch"
+    tabIndex={0}
     aria-checked={checked}
     onClick={() => onChange(!checked)}
-    className="w-full flex items-center justify-between gap-3 py-1 text-left cursor-pointer group"
+    onKeyDown={(e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        onChange(!checked);
+      }
+    }}
+    className="w-full flex items-center justify-between gap-2.5 px-3.5 py-2.5 text-left cursor-pointer hover:bg-white/[0.02] transition-colors"
   >
-    <div className="flex flex-col flex-1 min-w-0">
-      <span className="text-[14px] font-medium text-white group-hover:text-white/95">
-        {title}
+    {icon && (
+      <span
+        className={`w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 transition-colors ${
+          checked
+            ? 'bg-[#00ACC1]/15 text-[#00ACC1]'
+            : 'bg-white/[0.06] text-[#98989E]'
+        }`}
+      >
+        {icon}
       </span>
-      <span className="text-[12px] text-[#888888] leading-snug">{subtitle}</span>
+    )}
+    <div className="flex flex-col flex-1 min-w-0">
+      <span className="text-[14px] font-medium text-white truncate">{title}</span>
+      {subtitle && (
+        <span className="text-[11px] text-[#98989E] leading-snug">{subtitle}</span>
+      )}
     </div>
+    {trailingExtra}
     <span
-      className={`relative inline-flex h-[26px] w-[46px] shrink-0 items-center rounded-full transition-colors duration-150 ${
-        checked ? 'bg-[#00ACC1]' : 'bg-[#2B2B2B]'
+      className={`relative inline-flex h-[24px] w-[44px] shrink-0 items-center rounded-full transition-colors duration-150 ${
+        checked ? 'bg-[#00ACC1]' : 'bg-[#3A3A3E]'
       }`}
     >
       <span
-        className={`inline-block h-[20px] w-[20px] rounded-full transition-transform duration-150 ${
-          checked ? 'translate-x-[23px] bg-white' : 'translate-x-[3px] bg-[#AAAAAA]'
+        className={`inline-block h-[18px] w-[18px] rounded-full transition-transform duration-150 ${
+          checked ? 'translate-x-[23px] bg-white' : 'translate-x-[3px] bg-[#AEAEB2]'
         }`}
       />
     </span>
-  </button>
+  </div>
 );
 
 interface RgbChannelSliderProps {
@@ -342,7 +1353,7 @@ const RgbChannelSlider: React.FC<RgbChannelSliderProps> = ({
   const pct = (value / 255) * 100;
   return (
     <div className="flex items-center gap-3">
-      <span className="text-[13px] font-bold w-4" style={{ color: activeColor }}>
+      <span className="text-[12px] font-bold w-3.5" style={{ color: activeColor }}>
         {label}
       </span>
       <input
@@ -356,7 +1367,7 @@ const RgbChannelSlider: React.FC<RgbChannelSliderProps> = ({
         style={
           {
             '--slider-color': activeColor,
-            background: `linear-gradient(to right, ${activeColor} 0%, ${activeColor} ${pct}%, #2E2E2E ${pct}%, #2E2E2E 100%)`,
+            background: `linear-gradient(to right, ${activeColor} 0%, ${activeColor} ${pct}%, #323236 ${pct}%, #323236 100%)`,
           } as React.CSSProperties
         }
       />
@@ -382,11 +1393,8 @@ const DurationSlider: React.FC<DurationSliderProps> = ({
 }) => {
   const pct = ((value - min) / (max - min)) * 100;
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between">
-        <span className="text-[14px] text-white font-medium">{label}</span>
-        <span className="text-[14px] text-[#00ACC1] font-bold tabular-nums">{value} min</span>
-      </div>
+    <div className="flex items-center gap-3">
+      <span className="text-[11px] text-[#8E8E93] w-24 shrink-0">{label}</span>
       <input
         type="range"
         min={min}
@@ -394,14 +1402,92 @@ const DurationSlider: React.FC<DurationSliderProps> = ({
         value={value}
         aria-label={label}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="flip-slider w-full"
+        className="flip-slider flex-1"
         style={
           {
             '--slider-color': '#00ACC1',
-            background: `linear-gradient(to right, #00ACC1 0%, #00ACC1 ${pct}%, #2E2E2E ${pct}%, #2E2E2E 100%)`,
+            background: `linear-gradient(to right, #00ACC1 0%, #00ACC1 ${pct}%, #323236 ${pct}%, #323236 100%)`,
           } as React.CSSProperties
         }
       />
     </div>
+  );
+};
+
+const WidgetPreviewCard: React.FC<{ is24Hour: boolean; leadingZeroHour: boolean }> = ({
+  is24Hour,
+  leadingZeroHour,
+}) => {
+  const [showHint, setShowHint] = useState(false);
+  const now = new Date();
+  const h24 = now.getHours();
+  const h = is24Hour
+    ? String(h24).padStart(2, '0')
+    : leadingZeroHour
+      ? String(h24 % 12 || 12).padStart(2, '0')
+      : String(h24 % 12 || 12);
+  const m = String(now.getMinutes()).padStart(2, '0');
+  const ampm = is24Hour ? null : h24 < 12 ? 'AM' : 'PM';
+  const dateLabel = now
+    .toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: '2-digit' })
+    .replace(',', ' ·')
+    .toUpperCase();
+
+  return (
+    <InsetGroupCard>
+      <div className="p-3.5 flex items-center justify-between gap-3">
+        <div className="px-3.5 py-2.5 rounded-2xl bg-[#0B0B0D] border border-white/10 flex flex-col items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1.5">
+            <div className="relative w-10 h-9 rounded-lg bg-[#19191D] border border-white/10 flex items-center justify-center overflow-hidden">
+              {ampm && (
+                <span className="absolute top-0.5 left-1 text-[7px] font-bold text-[#8E8E93]">
+                  {ampm}
+                </span>
+              )}
+              <span
+                className="text-[22px] font-bold text-[#E2E2E6] tabular-nums leading-none"
+                style={{ fontFamily: '"Oswald", "Barlow Condensed", sans-serif' }}
+              >
+                {h}
+              </span>
+              <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-px bg-black/80" />
+            </div>
+            <div className="flex flex-col gap-1">
+              <span className="w-1 h-1 rounded-full bg-[#DCDCDC]" />
+              <span className="w-1 h-1 rounded-full bg-[#DCDCDC]" />
+            </div>
+            <div className="relative w-10 h-9 rounded-lg bg-[#19191D] border border-white/10 flex items-center justify-center overflow-hidden">
+              <span
+                className="text-[22px] font-bold text-[#E2E2E6] tabular-nums leading-none"
+                style={{ fontFamily: '"Oswald", "Barlow Condensed", sans-serif' }}
+              >
+                {m}
+              </span>
+              <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-px bg-black/80" />
+            </div>
+          </div>
+          <span className="text-[8px] font-bold tracking-[0.14em] text-[#98989E]">{dateLabel}</span>
+        </div>
+
+        <div className="flex flex-col flex-1 min-w-0 gap-2">
+          <div className="flex items-center gap-2">
+            <LayoutGrid className="w-4 h-4 text-[#00ACC1] shrink-0" />
+            <span className="text-[13px] font-semibold text-white">Clock Widget</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowHint((s) => !s)}
+            className="w-full py-1.5 px-2.5 rounded-xl bg-[#00ACC1] hover:bg-[#14BFD4] text-black text-[11px] font-bold cursor-pointer transition-colors"
+          >
+            Add to Home
+          </button>
+          {showHint && (
+            <span className="text-[10px] text-[#98989E] leading-snug">
+              Android: Long-press Home screen → Widgets → Flip Clock.
+            </span>
+          )}
+        </div>
+      </div>
+    </InsetGroupCard>
   );
 };

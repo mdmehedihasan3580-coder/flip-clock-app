@@ -4,19 +4,61 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+
+    <!-- Left Flip Card border & matte surface (11) -->
     <path
-        android:fillColor="#181818"
-        android:pathData="M24,28 L50,28 A4,4 0 0,1 54,32 L54,76 A4,4 0 0,1 50,80 L24,80 A4,4 0 0,1 20,76 L20,32 A4,4 0 0,1 24,28 Z" />
+        android:fillColor="#2E2E35"
+        android:pathData="M29.5,34.0 L47.5,34.0 A5.0,5.0 0 0,1 52.5,39.0 L52.5,69.0 A5.0,5.0 0 0,1 47.5,74.0 L29.5,74.0 A5.0,5.0 0 0,1 24.5,69.0 L24.5,39.0 A5.0,5.0 0 0,1 29.5,34.0 Z" />
     <path
-        android:fillColor="#181818"
-        android:pathData="M58,28 L84,28 A4,4 0 0,1 88,32 L88,76 A4,4 0 0,1 84,80 L58,80 A4,4 0 0,1 54,76 L54,32 A4,4 0 0,1 58,28 Z" />
+        android:fillColor="#212126"
+        android:pathData="M29.5,34.8 L47.5,34.8 A4.2,4.2 0 0,1 51.7,39.0 L51.7,53.2 L25.3,53.2 L25.3,39.0 A4.2,4.2 0 0,1 29.5,34.8 Z" />
     <path
-        android:fillColor="#EBEBEB"
-        android:pathData="M31,39 H43 V44 H35 V51 H42 V56 H35 V69 H31 Z" />
+        android:fillColor="#17171B"
+        android:pathData="M25.3,54.8 L51.7,54.8 L51.7,69.0 A4.2,4.2 0 0,1 47.5,73.2 L29.5,73.2 A4.2,4.2 0 0,1 25.3,69.0 Z" />
+
+    <!-- Right Flip Card border & matte surface (11) -->
     <path
-        android:fillColor="#EBEBEB"
-        android:pathData="M65,39 H77 V44 H70 V64 H77 V69 H65 Z" />
+        android:fillColor="#2E2E35"
+        android:pathData="M60.5,34.0 L78.5,34.0 A5.0,5.0 0 0,1 83.5,39.0 L83.5,69.0 A5.0,5.0 0 0,1 78.5,74.0 L60.5,74.0 A5.0,5.0 0 0,1 55.5,69.0 L55.5,39.0 A5.0,5.0 0 0,1 60.5,34.0 Z" />
+    <path
+        android:fillColor="#212126"
+        android:pathData="M60.5,34.8 L78.5,34.8 A4.2,4.2 0 0,1 82.7,39.0 L82.7,53.2 L56.3,53.2 L56.3,39.0 A4.2,4.2 0 0,1 60.5,34.8 Z" />
+    <path
+        android:fillColor="#17171B"
+        android:pathData="M56.3,54.8 L82.7,54.8 L82.7,69.0 A4.2,4.2 0 0,1 78.5,73.2 L60.5,73.2 A4.2,4.2 0 0,1 56.3,69.0 Z" />
+
+    <!-- Left Card Digits: 11 -->
+    <path
+        android:fillColor="#E6E6EA"
+        android:pathData="M32.8,41.5 L36.8,41.5 L36.8,66.5 L32.8,66.5 L32.8,45.4 L29.8,47.4 L29.8,44.3 Z" />
+    <path
+        android:fillColor="#E6E6EA"
+        android:pathData="M42.6,41.5 L46.6,41.5 L46.6,66.5 L42.6,66.5 L42.6,45.4 L39.6,47.4 L39.6,44.3 Z" />
+
+    <!-- Right Card Digits: 11 -->
+    <path
+        android:fillColor="#E6E6EA"
+        android:pathData="M63.8,41.5 L67.8,41.5 L67.8,66.5 L63.8,66.5 L63.8,45.4 L60.8,47.4 L60.8,44.3 Z" />
+    <path
+        android:fillColor="#E6E6EA"
+        android:pathData="M73.6,41.5 L77.6,41.5 L77.6,66.5 L73.6,66.5 L73.6,45.4 L70.6,47.4 L70.6,44.3 Z" />
+
+    <!-- Horizontal Center Split Hinge Line -->
     <path
         android:fillColor="#000000"
-        android:pathData="M20,53 H88 V55 H20 Z" />
+        android:pathData="M24.0,53.1 L84.0,53.1 L84.0,54.9 L24.0,54.9 Z" />
+
+    <!-- Subtle Metallic Hinge Tabs -->
+    <path
+        android:fillColor="#3F3F48"
+        android:pathData="M24.5,52.4 L26.0,52.4 L26.0,55.6 L24.5,55.6 Z" />
+    <path
+        android:fillColor="#3F3F48"
+        android:pathData="M51.0,52.4 L52.5,52.4 L52.5,55.6 L51.0,55.6 Z" />
+    <path
+        android:fillColor="#3F3F48"
+        android:pathData="M55.5,52.4 L57.0,52.4 L57.0,55.6 L55.5,55.6 Z" />
+    <path
+        android:fillColor="#3F3F48"
+        android:pathData="M82.0,52.4 L83.5,52.4 L83.5,55.6 L82.0,55.6 Z" />
 </vector>

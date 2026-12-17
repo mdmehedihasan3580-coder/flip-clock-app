@@ -4,6 +4,37 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val resolvedVersionName: String = run {
+    val prop = providers.gradleProperty("appVersionName").orNull?.trim()?.removePrefix("v")
+    if (!prop.isNullOrBlank()) {
+        prop
+    } else {
+        val gitTag = runCatching {
+            providers.exec {
+                commandLine("git", "describe", "--tags", "--abbrev=0")
+            }.standardOutput.asText.get().trim().removePrefix("v")
+        }.getOrNull()
+        if (!gitTag.isNullOrBlank()) gitTag else "1.0.0"
+    }
+}
+
+val resolvedVersionCode: Int = run {
+    val propCode = providers.gradleProperty("appVersionCode").orNull?.toIntOrNull()
+    if (propCode != null && propCode > 0) {
+        propCode
+    } else {
+        val parts = resolvedVersionName.split(".", "-", "+").mapNotNull { it.toIntOrNull() }
+        if (parts.isNotEmpty()) {
+            val major = parts.getOrElse(0) { 1 }.coerceIn(0, 99)
+            val minor = parts.getOrElse(1) { 0 }.coerceIn(0, 99)
+            val patch = parts.getOrElse(2) { 0 }.coerceIn(0, 99)
+            (major * 10000 + minor * 100 + patch).coerceAtLeast(1)
+        } else {
+            1
+        }
+    }
+}
+
 android {
     namespace = "com.flipclock.app"
     compileSdk = 35
@@ -12,26 +43,31 @@ android {
         applicationId = "com.flipclock.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = resolvedVersionCode
+        versionName = resolvedVersionName
 
         vectorDrawables {
             useSupportLibrary = true
         }
     }
 
-    signingConfigs {
-        create("debugConfig") {
-            storeFile = file("${rootDir}/debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+    val rootDebugKeystore = file("${rootDir}/debug.keystore")
+    if (rootDebugKeystore.exists()) {
+        signingConfigs {
+            create("debugConfig") {
+                storeFile = rootDebugKeystore
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
         }
     }
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("debugConfig")
+            if (rootDebugKeystore.exists()) {
+                signingConfig = signingConfigs.getByName("debugConfig")
+            }
         }
         release {
             isMinifyEnabled = false
