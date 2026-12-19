@@ -349,6 +349,8 @@ export default function App() {
   const [currentModeIndex, setCurrentModeIndex] = useState(1);
   const [showModeBar, setShowModeBar] = useState(true);
   const [interactionNonce, setInteractionNonce] = useState(0);
+  const [showCornerControls, setShowCornerControls] = useState(false);
+  const [cornerInteractionNonce, setCornerInteractionNonce] = useState(0);
   const [showTimerSettingsSheet, setShowTimerSettingsSheet] = useState(false);
   const [showSettingsSheet, setShowSettingsSheet] = useState(false);
   const [showReminderSheet, setShowReminderSheet] = useState(false);
@@ -458,6 +460,10 @@ export default function App() {
     setInteractionNonce((n) => n + 1);
   }, []);
 
+  const wakeCornerControls = useCallback(() => {
+    setCornerInteractionNonce((n) => n + 1);
+  }, []);
+
   useEffect(() => {
     setShowModeBar(true);
     const id = window.setTimeout(() => {
@@ -465,6 +471,15 @@ export default function App() {
     }, 2800);
     return () => window.clearTimeout(id);
   }, [interactionNonce, currentModeIndex]);
+
+  useEffect(() => {
+    if (cornerInteractionNonce === 0) return;
+    setShowCornerControls(true);
+    const id = window.setTimeout(() => {
+      setShowCornerControls(false);
+    }, 3000);
+    return () => window.clearTimeout(id);
+  }, [cornerInteractionNonce]);
 
   // Keyboard navigation (ArrowLeft / ArrowRight for modes)
   useEffect(() => {
@@ -629,7 +644,7 @@ export default function App() {
       }
       wakeModeBar();
       lastTapRef.current = null;
-    } else if (Math.abs(dx) < 12 && Math.abs(dy) < 12) {
+    } else if (Math.abs(dx) < 16 && Math.abs(dy) < 16) {
       const now = performance.now();
       const prev = lastTapRef.current;
       const isDoubleTap =
@@ -652,6 +667,7 @@ export default function App() {
       } else {
         lastTapRef.current = { time: now, x: e.clientX, y: e.clientY };
         wakeModeBar();
+        wakeCornerControls();
       }
     }
   };
@@ -671,6 +687,7 @@ export default function App() {
   );
 
   return (
+    <>
     <main
       className="relative w-full h-full overflow-hidden transition-all duration-300 select-none touch-none"
       style={{ background: atmosphere.canvasBackground }}
@@ -784,18 +801,24 @@ export default function App() {
         isLightCanvas={atmosphere.isLightCanvas}
       />
 
-      {/* Discreet Reminder & Settings Buttons in Top-Right Corner */}
+      {/* Discreet Reminder & Settings Buttons in Bottom-Right Corner (auto-hide when idle) */}
       <SubtleReminderButton
-        visible={settings.showFloatingColorButton}
+        visible={settings.showFloatingColorButton && showCornerControls}
         isLandscape={isLandscape}
         hasActiveReminder={reminders.some((r) => r.enabled && r.triggerAtMs > Date.now())}
-        onClick={() => setShowReminderSheet(true)}
+        onClick={() => {
+          wakeCornerControls();
+          setShowReminderSheet(true);
+        }}
         atmosphere={atmosphere}
       />
       <SubtleSettingsButton
-        visible={settings.showFloatingColorButton}
+        visible={settings.showFloatingColorButton && showCornerControls}
         isLandscape={isLandscape}
-        onClick={() => setShowSettingsSheet(true)}
+        onClick={() => {
+          wakeCornerControls();
+          setShowSettingsSheet(true);
+        }}
         atmosphere={atmosphere}
       />
 
@@ -813,8 +836,9 @@ export default function App() {
 
       {/* Gesture Feedback Toast (Brightness % or Pause/Resume) */}
       <GestureFeedbackHud state={gestureHud} />
+    </main>
 
-      {/* Bottom Sheets */}
+      {/* Bottom Sheets & Modals (outside touch-none <main> so native horizontal/vertical touch gestures work) */}
       {showTimerSettingsSheet && (
         <TimerSettingsSheet
           settings={settings}
@@ -848,6 +872,6 @@ export default function App() {
         onSnooze={handleSnoozeReminder}
         onDismiss={() => setRingingReminder(null)}
       />
-    </main>
+    </>
   );
 }

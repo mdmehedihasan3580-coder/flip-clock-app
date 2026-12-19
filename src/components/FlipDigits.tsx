@@ -476,16 +476,16 @@ const FlipCardUnit: React.FC<FlipCardUnitProps> = ({
           <div
             className="absolute left-0 top-1/2 -translate-y-1/2 z-30 pointer-events-none rounded-r-[2px]"
             style={{
-              width: '4px',
-              height: '12px',
+              width: `${Math.max(2, Math.min(4, Math.round(height * 0.025)))}px`,
+              height: `${Math.max(6, Math.min(12, Math.round(height * 0.08)))}px`,
               background: visuals.hingeGradient,
             }}
           />
           <div
             className="absolute right-0 top-1/2 -translate-y-1/2 z-30 pointer-events-none rounded-l-[2px]"
             style={{
-              width: '4px',
-              height: '12px',
+              width: `${Math.max(2, Math.min(4, Math.round(height * 0.025)))}px`,
+              height: `${Math.max(6, Math.min(12, Math.round(height * 0.08)))}px`,
               background: visuals.hingeGradient,
             }}
           />
@@ -498,16 +498,18 @@ const FlipCardUnit: React.FC<FlipCardUnitProps> = ({
 interface FlipColonDotsProps {
   atmosphere: ClockThemeAtmosphere;
   cardHeight: number;
+  isHorizontal?: boolean;
   className?: string;
 }
 
 export const FlipColonDots: React.FC<FlipColonDotsProps> = ({
   atmosphere,
   cardHeight,
+  isHorizontal = false,
   className = '',
 }) => {
-  const dotSize = Math.max(5, Math.min(12, Math.round(cardHeight * 0.048)));
-  const dotGap = Math.max(10, Math.min(36, Math.round(cardHeight * 0.145)));
+  const dotSize = Math.max(6, Math.min(13, Math.round(cardHeight * 0.05)));
+  const dotGap = Math.max(12, Math.min(36, Math.round(cardHeight * 0.145)));
   const dotStyle: React.CSSProperties = {
     width: `${dotSize}px`,
     height: `${dotSize}px`,
@@ -519,7 +521,7 @@ export const FlipColonDots: React.FC<FlipColonDotsProps> = ({
 
   return (
     <div
-      className={`flex flex-col items-center justify-center shrink-0 pointer-events-none ${className}`}
+      className={`flex ${isHorizontal ? 'flex-row' : 'flex-col'} items-center justify-center shrink-0 pointer-events-none ${className}`}
       style={{ gap: `${dotGap}px` }}
       aria-hidden="true"
     >

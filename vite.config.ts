@@ -4,21 +4,29 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
+function stripPlatformTagPrefix(raw: string): string {
+  return raw
+    .trim()
+    .replace(/^(android|apk|ios|ipa|windows|win|exe)-/i, '')
+    .replace(/^v/i, '')
+    .trim();
+}
+
 function resolveReleaseVersion(): string {
+  if (process.env.VITE_APP_VERSION) {
+    return stripPlatformTagPrefix(process.env.VITE_APP_VERSION) || '1.0.0';
+  }
   const refType = process.env.GITHUB_REF_TYPE;
   const refName = process.env.GITHUB_REF_NAME;
   if (refType === 'tag' && refName) {
-    return refName.replace(/^v/i, '').trim() || '1.0.0';
-  }
-  if (process.env.VITE_APP_VERSION) {
-    return process.env.VITE_APP_VERSION.replace(/^v/i, '').trim();
+    return stripPlatformTagPrefix(refName) || '1.0.0';
   }
   try {
     const tag = execSync('git describe --tags --abbrev=0', { stdio: ['ignore', 'pipe', 'ignore'] })
       .toString()
-      .trim()
-      .replace(/^v/i, '');
-    if (tag) return tag;
+      .trim();
+    const clean = stripPlatformTagPrefix(tag);
+    if (clean) return clean;
   } catch {
     // Fallback when running outside a git repo with tags
   }

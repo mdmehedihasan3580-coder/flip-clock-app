@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -324,6 +325,8 @@ private fun FlipClockRoot(
     val pagerState = rememberPagerState(initialPage = AppMode.CLOCK.ordinal, pageCount = { AppMode.entries.size })
     var showModeBar by remember { mutableStateOf(true) }
     var interactionNonce by remember { mutableIntStateOf(0) }
+    var showCornerControls by remember { mutableStateOf(false) }
+    var cornerInteractionNonce by remember { mutableIntStateOf(0) }
     var showTimerSettingsSheet by remember { mutableStateOf(false) }
     var showSettingsSheet by remember { mutableStateOf(false) }
     var showReminderSheet by remember { mutableStateOf(false) }
@@ -438,6 +441,13 @@ private fun FlipClockRoot(
         showModeBar = false
     }
 
+    LaunchedEffect(cornerInteractionNonce) {
+        if (cornerInteractionNonce == 0) return@LaunchedEffect
+        showCornerControls = true
+        delay(3000L)
+        showCornerControls = false
+    }
+
     val atmosphere = remember(settings.clockTheme, settings.backgroundColorArgb) {
         resolveClockThemeAtmosphere(settings.clockTheme, settings.backgroundColorArgb)
     }
@@ -474,7 +484,10 @@ private fun FlipClockRoot(
             .background(canvasBrush)
             .pointerInput(settings.doubleTapPauseEnabled) {
                 detectTapGestures(
-                    onTap = { interactionNonce++ },
+                    onTap = {
+                        interactionNonce++
+                        cornerInteractionNonce++
+                    },
                     onDoubleTap = {
                         if (settings.doubleTapPauseEnabled) {
                             when (AppMode.entries[pagerState.currentPage]) {
@@ -486,8 +499,14 @@ private fun FlipClockRoot(
                                     toggleStopwatchPlayPause()
                                     showGestureHud(GestureHudState.TimerToggle(swRunning), 950L)
                                 }
-                                AppMode.CLOCK -> interactionNonce++
+                                AppMode.CLOCK -> {
+                                    interactionNonce++
+                                    cornerInteractionNonce++
+                                }
                             }
+                        } else {
+                            interactionNonce++
+                            cornerInteractionNonce++
                         }
                     },
                     onLongPress = { showSettingsSheet = true }
@@ -615,33 +634,41 @@ private fun FlipClockRoot(
             isLightCanvas = atmosphere.isLightCanvas,
             modifier = Modifier
                 .align(Alignment.BottomStart)
+                .navigationBarsPadding()
                 .padding(
-                    start = if (isLandscape) 24.dp else 20.dp,
-                    bottom = if (isLandscape) 16.dp else 38.dp
+                    start = if (isLandscape) 20.dp else 16.dp,
+                    bottom = if (isLandscape) 12.dp else 14.dp
                 )
         )
 
-        // Discreet reminder + settings buttons in bottom-right corner
+        // Discreet reminder + settings buttons in bottom-right corner (hidden until display tap)
         Row(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
                 .padding(
-                    bottom = if (isLandscape) 16.dp else 38.dp,
-                    end = if (isLandscape) 20.dp else 16.dp
+                    bottom = if (isLandscape) 12.dp else 14.dp,
+                    end = if (isLandscape) 16.dp else 14.dp
                 ),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             SubtleReminderButton(
-                visible = settings.showFloatingColorButton,
+                visible = settings.showFloatingColorButton && showCornerControls,
                 hasActiveReminder = reminders.any { it.enabled && it.triggerAtMs > System.currentTimeMillis() },
-                onClick = { showReminderSheet = true },
+                onClick = {
+                    cornerInteractionNonce++
+                    showReminderSheet = true
+                },
                 bgColor = Color(atmosphere.settingsBtnBgArgb),
                 iconColor = Color(atmosphere.settingsBtnColorArgb)
             )
             SubtleSettingsButton(
-                visible = settings.showFloatingColorButton,
-                onClick = { showSettingsSheet = true },
+                visible = settings.showFloatingColorButton && showCornerControls,
+                onClick = {
+                    cornerInteractionNonce++
+                    showSettingsSheet = true
+                },
                 bgColor = Color(atmosphere.settingsBtnBgArgb),
                 iconColor = Color(atmosphere.settingsBtnColorArgb)
             )

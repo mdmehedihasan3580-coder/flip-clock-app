@@ -38,6 +38,7 @@ import {
   CLOCK_FONTS,
   CLOCK_THEMES,
   ClockSettings,
+  ClockTheme,
   DIGIT_COLOR_PRESETS,
   FLIP_CARD_STYLES,
   FLIP_SOUNDS,
@@ -67,6 +68,7 @@ interface PopupContainerProps {
   subtitle?: string;
   onDismiss: () => void;
   headerExtra?: React.ReactNode;
+  scrollableBody?: boolean;
   children: React.ReactNode;
 }
 
@@ -75,6 +77,7 @@ const ApplePopupDialog: React.FC<PopupContainerProps> = ({
   subtitle,
   onDismiss,
   headerExtra,
+  scrollableBody = true,
   children,
 }) => {
   useEffect(() => {
@@ -89,12 +92,15 @@ const ApplePopupDialog: React.FC<PopupContainerProps> = ({
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md"
       onClick={onDismiss}
+      onPointerDown={(e) => e.stopPropagation()}
       role="dialog"
       aria-modal="true"
       aria-label={title}
     >
       <div
-        className="animate-popup-in w-full max-w-[430px] max-h-[86vh] bg-[#161618]/95 text-white rounded-[28px] border border-white/12 flex flex-col overflow-hidden shadow-[0_24px_80px_rgba(0,0,0,0.8)]"
+        className={`animate-popup-in w-full max-w-[430px] ${
+          scrollableBody ? 'max-h-[86vh]' : 'h-[min(82vh,640px)]'
+        } bg-[#161618]/95 text-white rounded-[28px] border border-white/12 flex flex-col overflow-hidden shadow-[0_24px_80px_rgba(0,0,0,0.8)]`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -117,10 +123,16 @@ const ApplePopupDialog: React.FC<PopupContainerProps> = ({
 
         <div className="h-px bg-white/8 shrink-0" />
 
-        {/* Scrollable Body (uses block + space-y-4 so children NEVER flex-shrink/collapse) */}
-        <div className="apple-scroll px-5 py-4 overflow-y-auto flex-1 min-h-0 space-y-4">
-          {children}
-        </div>
+        {scrollableBody ? (
+          /* Scrollable Body (uses block + space-y-4 so children NEVER flex-shrink/collapse) */
+          <div className="apple-scroll px-5 py-4 overflow-y-auto flex-1 min-h-0 space-y-4">
+            {children}
+          </div>
+        ) : (
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+            {children}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -335,10 +347,91 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
   const [showRgbFineTune, setShowRgbFineTune] = useState(false);
   const [activeSoundPicker, setActiveSoundPicker] = useState<SoundPickerType | null>(null);
   const [previewDragX, setPreviewDragX] = useState(0);
-  const previewPointerRef = useRef<{ x: number; dragging: boolean } | null>(null);
+  const pagerRef = useRef<HTMLDivElement | null>(null);
+  const cardStyleBoxRef = useRef<HTMLDivElement | null>(null);
+  const selectedTabRef = useRef(0);
+  const programmaticTargetRef = useRef<{ idx: number; until: number } | null>(null);
+  const snapRestoreTimerRef = useRef<number | null>(null);
+  const suppressTabClickRef = useRef(false);
+  const cleanupDragRef = useRef<(() => void) | null>(null);
+  const cleanupPreviewDragRef = useRef<(() => void) | null>(null);
   const fontsVersion = useFontsLoadedVersion();
   const { r, g, b } = hexToRgb(settings.digitColorHex);
   void fontsVersion;
+
+  selectedTabRef.current = selectedTab;
+
+  useEffect(() => {
+    return () => {
+      cleanupDragRef.current?.();
+      cleanupPreviewDragRef.current?.();
+      if (snapRestoreTimerRef.current !== null) {
+        window.clearTimeout(snapRestoreTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const el = pagerRef.current;
+    if (!el) return;
+    const handleResize = () => {
+      if (el.clientWidth > 0) {
+        el.scrollLeft = selectedTabRef.current * el.clientWidth;
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  useEffect(() => {
+    const box = cardStyleBoxRef.current;
+    if (!box) return;
+    let startX = 0;
+    let startY = 0;
+    let axis: 'none' | 'horizontal' | 'vertical' = 'none';
+
+    const onTouchStart = (e: TouchEvent) => {
+      if ((e.target as HTMLElement)?.closest('button')) return;
+      const t = e.touches[0];
+      if (!t) return;
+      startX = t.clientX;
+      startY = t.clientY;
+      axis = 'none';
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (!t) return;
+      const dx = t.clientX - startX;
+      const dy = t.clientY - startY;
+      if (axis === 'none') {
+        if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.1) {
+          axis = 'horizontal';
+        } else if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) {
+          axis = 'vertical';
+        }
+      }
+      if (axis === 'horizontal') {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+
+    const onTouchEnd = () => {
+      axis = 'none';
+    };
+
+    box.addEventListener('touchstart', onTouchStart, { passive: true });
+    box.addEventListener('touchmove', onTouchMove, { passive: false });
+    box.addEventListener('touchend', onTouchEnd, { passive: true });
+    box.addEventListener('touchcancel', onTouchEnd, { passive: true });
+    return () => {
+      box.removeEventListener('touchstart', onTouchStart);
+      box.removeEventListener('touchmove', onTouchMove);
+      box.removeEventListener('touchend', onTouchEnd);
+      box.removeEventListener('touchcancel', onTouchEnd);
+    };
+  }, []);
 
   const activeFlipLabel =
     FLIP_SOUNDS.find((s) => s.id === settings.flipSound)?.label ?? 'Classic Leaf';
@@ -361,11 +454,140 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
     });
   };
 
+  const scrollToTab = (idx: number) => {
+    const clamped = Math.max(0, Math.min(TABS.length - 1, idx));
+    setSelectedTab(clamped);
+    selectedTabRef.current = clamped;
+    const el = pagerRef.current;
+    if (!el) return;
+    if (snapRestoreTimerRef.current !== null) {
+      window.clearTimeout(snapRestoreTimerRef.current);
+      snapRestoreTimerRef.current = null;
+    }
+    el.style.scrollSnapType = '';
+    programmaticTargetRef.current = { idx: clamped, until: performance.now() + 450 };
+    el.scrollTo({ left: clamped * el.clientWidth, behavior: 'smooth' });
+  };
+
+  const handlePagerScroll = () => {
+    const el = pagerRef.current;
+    if (!el || el.clientWidth <= 0) return;
+    const nearest = Math.max(
+      0,
+      Math.min(TABS.length - 1, Math.round(el.scrollLeft / el.clientWidth))
+    );
+    const prog = programmaticTargetRef.current;
+    if (prog) {
+      if (nearest === prog.idx || performance.now() > prog.until) {
+        programmaticTargetRef.current = null;
+      } else {
+        return;
+      }
+    }
+    if (nearest !== selectedTabRef.current) {
+      selectedTabRef.current = nearest;
+      setSelectedTab(nearest);
+    }
+  };
+
+  const handleMouseDragStart = (e: React.PointerEvent<HTMLDivElement>) => {
+    // Touch and trackpad horizontal swipes are handled natively by scroll-snap;
+    // attach window listeners for reliable desktop mouse click-and-drag.
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    if ((e.target as HTMLElement).closest('input, select, textarea, [data-no-swipe]')) return;
+    const el = pagerRef.current;
+    if (!el || el.clientWidth <= 0) return;
+
+    cleanupDragRef.current?.();
+    if (snapRestoreTimerRef.current !== null) {
+      window.clearTimeout(snapRestoreTimerRef.current);
+      snapRestoreTimerRef.current = null;
+    }
+    suppressTabClickRef.current = false;
+
+    const pointerId = e.pointerId;
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const startTime = performance.now();
+    const startScrollLeft = el.scrollLeft;
+    const pageWidth = el.clientWidth;
+    const startTab = Math.max(
+      0,
+      Math.min(TABS.length - 1, Math.round(startScrollLeft / pageWidth))
+    );
+    let locked: 'none' | 'horizontal' | 'vertical' = 'none';
+    let lastDx = 0;
+
+    const onMove = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return;
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      if (locked === 'none') {
+        if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) {
+          locked = 'horizontal';
+          suppressTabClickRef.current = true;
+          el.style.scrollSnapType = 'none';
+        } else if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) {
+          locked = 'vertical';
+          cleanup();
+          return;
+        } else {
+          return;
+        }
+      }
+      if (locked === 'horizontal') {
+        ev.preventDefault();
+        lastDx = dx;
+        el.scrollLeft = startScrollLeft - dx;
+      }
+    };
+
+    const onEnd = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return;
+      cleanup();
+      if (locked !== 'horizontal') return;
+      const dt = performance.now() - startTime;
+      let targetTab = startTab;
+      if (Math.abs(lastDx) > 48 || (Math.abs(lastDx) > 22 && dt < 220)) {
+        if (lastDx < 0 && startTab < TABS.length - 1) targetTab = startTab + 1;
+        else if (lastDx > 0 && startTab > 0) targetTab = startTab - 1;
+      }
+      selectedTabRef.current = targetTab;
+      setSelectedTab(targetTab);
+      programmaticTargetRef.current = { idx: targetTab, until: performance.now() + 450 };
+      el.scrollTo({ left: targetTab * el.clientWidth, behavior: 'smooth' });
+      snapRestoreTimerRef.current = window.setTimeout(() => {
+        if (pagerRef.current) {
+          pagerRef.current.style.scrollSnapType = '';
+        }
+        snapRestoreTimerRef.current = null;
+      }, 380);
+      window.setTimeout(() => {
+        suppressTabClickRef.current = false;
+      }, 60);
+    };
+
+    const cleanup = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+      if (cleanupDragRef.current === cleanup) {
+        cleanupDragRef.current = null;
+      }
+    };
+
+    cleanupDragRef.current = cleanup;
+    window.addEventListener('pointermove', onMove, { passive: false });
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
+  };
+
   return (
     <>
       <ApplePopupDialog
       title="Settings"
       onDismiss={onDismiss}
+      scrollableBody={false}
       headerExtra={
         <div className="flex items-center gap-1 p-1 rounded-xl bg-[#232326]">
           {TABS.map((label, idx) => {
@@ -374,7 +596,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               <button
                 key={label}
                 type="button"
-                onClick={() => setSelectedTab(idx)}
+                onClick={() => scrollToTab(idx)}
                 className={`py-1.5 px-2 rounded-[9px] text-[11px] whitespace-nowrap cursor-pointer transition-colors ${
                   idx === 2 ? 'flex-[1.55]' : 'flex-1'
                 } ${
@@ -390,7 +612,25 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
         </div>
       }
     >
-      {selectedTab === 0 && (() => {
+      <div
+        className="flex-1 min-h-0 overflow-hidden select-none"
+        onPointerDown={handleMouseDragStart}
+        onDragStart={(e) => e.preventDefault()}
+        onClickCapture={(e) => {
+          if (suppressTabClickRef.current) {
+            e.stopPropagation();
+            e.preventDefault();
+            suppressTabClickRef.current = false;
+          }
+        }}
+      >
+        <div
+          ref={pagerRef}
+          onScroll={handlePagerScroll}
+          className="flex h-full w-full overflow-x-auto overflow-y-hidden snap-x snap-mandatory no-scrollbar overscroll-x-contain touch-auto"
+        >
+          <div className="w-full h-full shrink-0 snap-start snap-always overflow-y-auto overflow-x-hidden apple-scroll px-5 py-4 space-y-4">
+      {(() => {
         const previewAtmosphere = resolveClockThemeAtmosphere(
           settings.clockTheme,
           settings.backgroundColorHex
@@ -405,30 +645,46 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
             rightText={`${activeStyleIdx + 1} / ${FLIP_CARD_STYLES.length}`}
           />
           <div
-            className="w-full rounded-[18px] border border-white/12 pt-4 pb-3 px-3 flex flex-col items-center justify-center gap-3 transition-all duration-200 relative overflow-hidden select-none touch-pan-y cursor-grab active:cursor-grabbing"
+            ref={cardStyleBoxRef}
+            data-no-swipe="true"
+            className="w-full rounded-[18px] border border-white/12 pt-4 pb-3 px-3 flex flex-col items-center justify-center gap-3 transition-all duration-200 relative overflow-hidden select-none touch-pan-y overscroll-x-contain cursor-grab active:cursor-grabbing"
             style={{ background: previewAtmosphere.canvasBackground }}
             onPointerDown={(e) => {
               if ((e.target as HTMLElement).closest('button')) return;
-              previewPointerRef.current = { x: e.clientX, dragging: true };
-            }}
-            onPointerMove={(e) => {
-              const p = previewPointerRef.current;
-              if (!p || !p.dragging) return;
-              const dx = e.clientX - p.x;
-              setPreviewDragX(Math.max(-44, Math.min(44, dx * 0.45)));
-            }}
-            onPointerUp={(e) => {
-              const p = previewPointerRef.current;
-              previewPointerRef.current = null;
-              setPreviewDragX(0);
-              if (!p || !p.dragging) return;
-              const dx = e.clientX - p.x;
-              if (dx <= -36) stepCardStyle(1);
-              else if (dx >= 36) stepCardStyle(-1);
-            }}
-            onPointerCancel={() => {
-              previewPointerRef.current = null;
-              setPreviewDragX(0);
+              if (e.pointerType === 'mouse' && e.button !== 0) return;
+              e.stopPropagation();
+              cleanupPreviewDragRef.current?.();
+              const pointerId = e.pointerId;
+              const startX = e.clientX;
+              let lastDx = 0;
+
+              const onMove = (ev: PointerEvent) => {
+                if (ev.pointerId !== pointerId) return;
+                lastDx = ev.clientX - startX;
+                setPreviewDragX(Math.max(-44, Math.min(44, lastDx * 0.45)));
+              };
+
+              const onEnd = (ev: PointerEvent) => {
+                if (ev.pointerId !== pointerId) return;
+                cleanup();
+                setPreviewDragX(0);
+                if (lastDx <= -36) stepCardStyle(1);
+                else if (lastDx >= 36) stepCardStyle(-1);
+              };
+
+              const cleanup = () => {
+                window.removeEventListener('pointermove', onMove);
+                window.removeEventListener('pointerup', onEnd);
+                window.removeEventListener('pointercancel', onEnd);
+                if (cleanupPreviewDragRef.current === cleanup) {
+                  cleanupPreviewDragRef.current = null;
+                }
+              };
+
+              cleanupPreviewDragRef.current = cleanup;
+              window.addEventListener('pointermove', onMove);
+              window.addEventListener('pointerup', onEnd);
+              window.addEventListener('pointercancel', onEnd);
             }}
           >
             {previewAtmosphere.isWoodGrain && (
@@ -753,9 +1009,9 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
         </>
         );
       })()}
+          </div>
 
-      {selectedTab === 1 && (
-        <>
+          <div className="w-full h-full shrink-0 snap-start snap-always overflow-y-auto overflow-x-hidden apple-scroll px-5 py-4 space-y-4">
           <SectionLabel text="Time Format" />
           <InsetGroupCard>
             <SettingSwitchRow
@@ -828,14 +1084,13 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
 
           <SectionLabel text="Home Screen Widget" />
           <WidgetPreviewCard
+            activeTheme={settings.clockTheme}
             is24Hour={settings.is24Hour}
             leadingZeroHour={settings.leadingZeroHour}
           />
-        </>
-      )}
+          </div>
 
-      {selectedTab === 2 && (
-        <>
+          <div className="w-full h-full shrink-0 snap-start snap-always overflow-y-auto overflow-x-hidden apple-scroll px-5 py-4 space-y-4">
           <SectionLabel text="Sound & Haptics" />
           <InsetGroupCard>
             <SettingSwitchRow
@@ -962,58 +1217,17 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               }
             />
           </InsetGroupCard>
-        </>
-      )}
+          </div>
 
-      {selectedTab === 3 && (
-        <>
+          <div className="w-full h-full shrink-0 snap-start snap-always overflow-y-auto overflow-x-hidden apple-scroll px-5 py-4 space-y-4">
           <div className="w-full rounded-2xl bg-[#202023] border border-white/8 p-5 flex flex-col items-center text-center gap-2.5">
-            <div className="w-16 h-16 rounded-[16px] bg-black border border-white/14 flex items-center justify-center overflow-hidden shadow-inner">
-              <svg
-                viewBox="18 18 72 72"
-                className="w-full h-full"
-                aria-label="Flip Clock 11 11 Icon"
-              >
-                <rect x="24.5" y="34" width="28" height="40" rx="5" fill="#2E2E35" />
-                <path
-                  d="M29.5,34.8 L47.5,34.8 A4.2,4.2 0 0,1 51.7,39.0 L51.7,53.2 L25.3,53.2 L25.3,39.0 A4.2,4.2 0 0,1 29.5,34.8 Z"
-                  fill="#212126"
-                />
-                <path
-                  d="M25.3,54.8 L51.7,54.8 L51.7,69.0 A4.2,4.2 0 0,1 47.5,73.2 L29.5,73.2 A4.2,4.2 0 0,1 25.3,69.0 Z"
-                  fill="#17171B"
-                />
-                <rect x="55.5" y="34" width="28" height="40" rx="5" fill="#2E2E35" />
-                <path
-                  d="M60.5,34.8 L78.5,34.8 A4.2,4.2 0 0,1 82.7,39.0 L82.7,53.2 L56.3,53.2 L56.3,39.0 A4.2,4.2 0 0,1 60.5,34.8 Z"
-                  fill="#212126"
-                />
-                <path
-                  d="M56.3,54.8 L82.7,54.8 L82.7,69.0 A4.2,4.2 0 0,1 78.5,73.2 L60.5,73.2 A4.2,4.2 0 0,1 56.3,69.0 Z"
-                  fill="#17171B"
-                />
-                <path
-                  d="M32.8,41.5 L36.8,41.5 L36.8,66.5 L32.8,66.5 L32.8,45.4 L29.8,47.4 L29.8,44.3 Z"
-                  fill="#E6E6EA"
-                />
-                <path
-                  d="M42.6,41.5 L46.6,41.5 L46.6,66.5 L42.6,66.5 L42.6,45.4 L39.6,47.4 L39.6,44.3 Z"
-                  fill="#E6E6EA"
-                />
-                <path
-                  d="M63.8,41.5 L67.8,41.5 L67.8,66.5 L63.8,66.5 L63.8,45.4 L60.8,47.4 L60.8,44.3 Z"
-                  fill="#E6E6EA"
-                />
-                <path
-                  d="M73.6,41.5 L77.6,41.5 L77.6,66.5 L73.6,66.5 L73.6,45.4 L70.6,47.4 L70.6,44.3 Z"
-                  fill="#E6E6EA"
-                />
-                <rect x="24" y="53.1" width="60" height="1.8" fill="#000000" />
-                <rect x="24.5" y="52.4" width="1.5" height="3.2" fill="#3F3F48" />
-                <rect x="51.0" y="52.4" width="1.5" height="3.2" fill="#3F3F48" />
-                <rect x="55.5" y="52.4" width="1.5" height="3.2" fill="#3F3F48" />
-                <rect x="82.0" y="52.4" width="1.5" height="3.2" fill="#3F3F48" />
-              </svg>
+            <div className="w-[68px] h-[68px] rounded-[16px] border border-white/16 flex items-center justify-center overflow-hidden shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
+              <img
+                src="./app-icon.png"
+                alt="Flip Clock Icon"
+                draggable={false}
+                className="w-full h-full object-cover"
+              />
             </div>
             <div>
               <div className="text-[17px] font-semibold text-white tracking-tight">Flip Clock</div>
@@ -1044,6 +1258,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               href={GITHUB_PROFILE_URL}
               target="_blank"
               rel="noopener noreferrer"
+              draggable={false}
               className="w-full rounded-2xl bg-[#24292F] hover:bg-[#2D333B] border border-white/14 px-4 py-3.5 flex items-center justify-between transition-colors cursor-pointer group"
             >
               <div className="flex items-center gap-3 min-w-0">
@@ -1066,6 +1281,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               href={PORTFOLIO_URL}
               target="_blank"
               rel="noopener noreferrer"
+              draggable={false}
               className="w-full rounded-2xl bg-[#1A262B] hover:bg-[#213138] border border-[#00ACC1]/30 px-4 py-3.5 flex items-center justify-between transition-colors cursor-pointer group"
             >
               <div className="flex items-center gap-3 min-w-0">
@@ -1082,8 +1298,9 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               <ExternalLink className="w-4 h-4 text-[#8E8E93] group-hover:text-white transition-colors shrink-0" />
             </a>
           </div>
-        </>
-      )}
+          </div>
+        </div>
+      </div>
     </ApplePopupDialog>
 
     {activeSoundPicker && (
@@ -1414,11 +1631,121 @@ const DurationSlider: React.FC<DurationSliderProps> = ({
   );
 };
 
-const WidgetPreviewCard: React.FC<{ is24Hour: boolean; leadingZeroHour: boolean }> = ({
-  is24Hour,
-  leadingZeroHour,
-}) => {
+const WIDGET_THEME_PREVIEWS: {
+  id: ClockTheme;
+  label: string;
+  fullLabel: string;
+  bg: string;
+  bgBorder: string;
+  card: string;
+  cardBorder: string;
+  digit: string;
+  ampm: string;
+  dot: string;
+  date: string;
+  seam: string;
+}[] = [
+  {
+    id: ClockTheme.CLASSIC_PAIRED,
+    label: 'Classic',
+    fullLabel: 'Classic Paired',
+    bg: '#09090B',
+    bgBorder: 'rgba(255,255,255,0.13)',
+    card: '#1B1B20',
+    cardBorder: 'rgba(255,255,255,0.14)',
+    digit: '#E8E8EC',
+    ampm: '#8E8E93',
+    dot: '#DCDCDC',
+    date: '#A0A0A8',
+    seam: 'rgba(0,0,0,0.8)',
+  },
+  {
+    id: ClockTheme.CLASSIC_DARK,
+    label: 'Dark',
+    fullLabel: 'Classic Dark',
+    bg: '#141519',
+    bgBorder: 'rgba(255,255,255,0.14)',
+    card: '#232428',
+    cardBorder: 'rgba(255,255,255,0.13)',
+    digit: '#F2F2F5',
+    ampm: '#8E919A',
+    dot: '#E2E4EC',
+    date: '#8E919A',
+    seam: 'rgba(13,14,16,0.8)',
+  },
+  {
+    id: ClockTheme.MINIMALIST_LIGHT,
+    label: 'Light',
+    fullLabel: 'Minimalist Light',
+    bg: '#F5F2EB',
+    bgBorder: 'rgba(37,37,36,0.12)',
+    card: '#EDEAE2',
+    cardBorder: 'rgba(37,37,36,0.11)',
+    digit: '#252524',
+    ampm: '#767268',
+    dot: '#3A3833',
+    date: '#58554E',
+    seam: 'rgba(201,195,182,0.53)',
+  },
+  {
+    id: ClockTheme.RETRO_VINTAGE,
+    label: 'Retro',
+    fullLabel: 'Retro Vintage',
+    bg: '#2B1B12',
+    bgBorder: 'rgba(214,159,76,0.33)',
+    card: '#F2EAD6',
+    cardBorder: 'rgba(181,148,103,0.27)',
+    digit: '#3A2416',
+    ampm: '#7D5A38',
+    dot: '#D69F4C',
+    date: '#D6B88D',
+    seam: 'rgba(59,40,27,0.47)',
+  },
+  {
+    id: ClockTheme.CYBERPUNK_NEON,
+    label: 'Neon',
+    fullLabel: 'Cyberpunk Neon',
+    bg: '#0B0D19',
+    bgBorder: 'rgba(56,232,255,0.4)',
+    card: '#111B3A',
+    cardBorder: 'rgba(56,232,255,0.4)',
+    digit: '#68EEFF',
+    ampm: '#7C74E8',
+    dot: '#38E8FF',
+    date: '#67C6FF',
+    seam: 'rgba(7,10,22,0.8)',
+  },
+  {
+    id: ClockTheme.FOREST_BOTANICAL,
+    label: 'Forest',
+    fullLabel: 'Forest Botanical',
+    bg: '#9EB099',
+    bgBorder: 'rgba(46,61,48,0.27)',
+    card: '#2E3D30',
+    cardBorder: 'rgba(237,231,213,0.19)',
+    digit: '#EDE7D5',
+    ampm: '#BCC8B8',
+    dot: '#DEC189',
+    date: '#1F2C21',
+    seam: 'rgba(30,42,32,0.67)',
+  },
+];
+
+const WidgetPreviewCard: React.FC<{
+  activeTheme: ClockTheme;
+  is24Hour: boolean;
+  leadingZeroHour: boolean;
+}> = ({ activeTheme, is24Hour, leadingZeroHour }) => {
+  const [selectedTheme, setSelectedTheme] = useState<ClockTheme>(activeTheme);
   const [showHint, setShowHint] = useState(false);
+
+  useEffect(() => {
+    setSelectedTheme(activeTheme);
+  }, [activeTheme]);
+
+  const theme =
+    WIDGET_THEME_PREVIEWS.find((item) => item.id === selectedTheme) ?? WIDGET_THEME_PREVIEWS[0];
+
   const now = new Date();
   const h24 = now.getHours();
   const h = is24Hour
@@ -1435,58 +1762,125 @@ const WidgetPreviewCard: React.FC<{ is24Hour: boolean; leadingZeroHour: boolean 
 
   return (
     <InsetGroupCard>
-      <div className="p-3.5 flex items-center justify-between gap-3">
-        <div className="px-3.5 py-2.5 rounded-2xl bg-[#0B0B0D] border border-white/10 flex flex-col items-center gap-1.5 shrink-0">
-          <div className="flex items-center gap-1.5">
-            <div className="relative w-10 h-9 rounded-lg bg-[#19191D] border border-white/10 flex items-center justify-center overflow-hidden">
-              {ampm && (
-                <span className="absolute top-0.5 left-1 text-[7px] font-bold text-[#8E8E93]">
-                  {ampm}
+      <div className="p-3.5 space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <div
+            className="px-3 py-2.5 rounded-2xl flex flex-col items-center gap-1.5 shrink-0 border transition-colors duration-200"
+            style={{ backgroundColor: theme.bg, borderColor: theme.bgBorder }}
+          >
+            <div className="flex items-center gap-1.5">
+              <div
+                className="relative w-9 h-9 rounded-lg flex items-center justify-center overflow-hidden border"
+                style={{ backgroundColor: theme.card, borderColor: theme.cardBorder }}
+              >
+                {ampm && (
+                  <span
+                    className="absolute top-0.5 left-1 text-[6.5px] font-bold"
+                    style={{ color: theme.ampm }}
+                  >
+                    {ampm}
+                  </span>
+                )}
+                <span
+                  className="text-[21px] font-bold tabular-nums leading-none"
+                  style={{
+                    color: theme.digit,
+                    fontFamily: '"Oswald", "Barlow Condensed", sans-serif',
+                  }}
+                >
+                  {h}
                 </span>
-              )}
-              <span
-                className="text-[22px] font-bold text-[#E2E2E6] tabular-nums leading-none"
-                style={{ fontFamily: '"Oswald", "Barlow Condensed", sans-serif' }}
+                <div
+                  className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-px"
+                  style={{ backgroundColor: theme.seam }}
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="w-1 h-1 rounded-full" style={{ backgroundColor: theme.dot }} />
+                <span className="w-1 h-1 rounded-full" style={{ backgroundColor: theme.dot }} />
+              </div>
+              <div
+                className="relative w-9 h-9 rounded-lg flex items-center justify-center overflow-hidden border"
+                style={{ backgroundColor: theme.card, borderColor: theme.cardBorder }}
               >
-                {h}
-              </span>
-              <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-px bg-black/80" />
+                <span
+                  className="text-[21px] font-bold tabular-nums leading-none"
+                  style={{
+                    color: theme.digit,
+                    fontFamily: '"Oswald", "Barlow Condensed", sans-serif',
+                  }}
+                >
+                  {m}
+                </span>
+                <div
+                  className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-px"
+                  style={{ backgroundColor: theme.seam }}
+                />
+              </div>
             </div>
-            <div className="flex flex-col gap-1">
-              <span className="w-1 h-1 rounded-full bg-[#DCDCDC]" />
-              <span className="w-1 h-1 rounded-full bg-[#DCDCDC]" />
-            </div>
-            <div className="relative w-10 h-9 rounded-lg bg-[#19191D] border border-white/10 flex items-center justify-center overflow-hidden">
-              <span
-                className="text-[22px] font-bold text-[#E2E2E6] tabular-nums leading-none"
-                style={{ fontFamily: '"Oswald", "Barlow Condensed", sans-serif' }}
-              >
-                {m}
-              </span>
-              <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-px bg-black/80" />
-            </div>
+            <span
+              className="text-[7.5px] font-bold tracking-[0.14em]"
+              style={{ color: theme.date }}
+            >
+              {dateLabel}
+            </span>
           </div>
-          <span className="text-[8px] font-bold tracking-[0.14em] text-[#98989E]">{dateLabel}</span>
+
+          <div className="flex flex-col flex-1 min-w-0 gap-1.5">
+            <div className="flex items-center gap-1.5">
+              <LayoutGrid className="w-4 h-4 text-[#00ACC1] shrink-0" />
+              <span className="text-[13px] font-semibold text-white truncate">
+                {theme.fullLabel}
+              </span>
+            </div>
+            <span className="text-[10px] text-[#98989E]">6 themed resizable widgets</span>
+            <button
+              type="button"
+              onClick={() => setShowHint((s) => !s)}
+              className="w-full py-1.5 px-2.5 mt-0.5 rounded-xl bg-[#00ACC1] hover:bg-[#14BFD4] text-black text-[11px] font-bold cursor-pointer transition-colors"
+            >
+              Add to Home
+            </button>
+          </div>
         </div>
 
-        <div className="flex flex-col flex-1 min-w-0 gap-2">
-          <div className="flex items-center gap-2">
-            <LayoutGrid className="w-4 h-4 text-[#00ACC1] shrink-0" />
-            <span className="text-[13px] font-semibold text-white">Clock Widget</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowHint((s) => !s)}
-            className="w-full py-1.5 px-2.5 rounded-xl bg-[#00ACC1] hover:bg-[#14BFD4] text-black text-[11px] font-bold cursor-pointer transition-colors"
-          >
-            Add to Home
-          </button>
-          {showHint && (
-            <span className="text-[10px] text-[#98989E] leading-snug">
-              Android: Long-press Home screen → Widgets → Flip Clock.
-            </span>
-          )}
+        <div className="grid grid-cols-3 gap-1.5">
+          {WIDGET_THEME_PREVIEWS.map((item) => {
+            const active = item.id === selectedTheme;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setSelectedTheme(item.id);
+                  setShowHint(false);
+                }}
+                className={`flex items-center gap-1.5 px-2 py-1.5 rounded-[10px] border text-left transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#00ACC1]/15 border-[#00ACC1] text-white'
+                    : 'bg-[#232327] border-white/8 text-[#C8C8CE] hover:bg-[#2B2B30]'
+                }`}
+              >
+                <span
+                  className="w-4 h-4 rounded-[5px] flex items-center justify-center shrink-0 border"
+                  style={{ backgroundColor: item.bg, borderColor: item.card }}
+                >
+                  <span
+                    className="w-1.5 h-1.5 rounded-full"
+                    style={{ backgroundColor: item.digit }}
+                  />
+                </span>
+                <span className="text-[10px] font-semibold truncate">{item.label}</span>
+              </button>
+            );
+          })}
         </div>
+
+        {showHint && (
+          <p className="text-[10px] text-[#98989E] leading-snug">
+            Android: Long-press Home screen → Widgets → Flip Clock · {theme.fullLabel}.
+          </p>
+        )}
       </div>
     </InsetGroupCard>
   );

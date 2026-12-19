@@ -1,6 +1,7 @@
 package com.flipclock.app.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -60,8 +62,8 @@ fun ClockScreen(
         modifier = modifier
             .fillMaxSize()
             .padding(
-                horizontal = 24.dp,
-                vertical = if (isLandscape) 20.dp else 28.dp
+                horizontal = 16.dp,
+                vertical = if (isLandscape) 14.dp else 24.dp
             )
     ) {
         val boxMaxWidth = maxWidth
@@ -95,10 +97,10 @@ fun ClockScreen(
 
         if (isLandscape) {
             if (settings.showSeconds) {
-                val gap = min(boxMaxWidth * 0.022f, 16.dp).coerceAtLeast(6.dp)
+                val gap = min(boxMaxWidth * 0.018f, 14.dp).coerceAtLeast(5.dp)
                 val cardSize = min(
-                    (boxMaxWidth - gap * 4 - 22.dp) / 3.25f,
-                    min(boxMaxHeight * 0.68f, 210.dp)
+                    (boxMaxWidth - gap * 4 - 24.dp) / 3f,
+                    min(boxMaxHeight * 0.76f, 280.dp)
                 )
                 val fontSize = scaledSp(cardSize, 0.76f)
 
@@ -156,10 +158,10 @@ fun ClockScreen(
                     )
                 }
             } else {
-                val gap = min(boxMaxWidth * 0.036f, 28.dp).coerceAtLeast(10.dp)
+                val gap = min(boxMaxWidth * 0.032f, 24.dp).coerceAtLeast(10.dp)
                 val cardSize = min(
-                    (boxMaxWidth - gap * 2 - 18.dp) * 0.36f,
-                    min(boxMaxHeight * 0.72f, 245.dp)
+                    (boxMaxWidth - gap * 2 - 18.dp) * 0.42f,
+                    min(boxMaxHeight * 0.76f, 295.dp)
                 )
                 val fontSize = scaledSp(cardSize, 0.76f)
 
@@ -202,14 +204,15 @@ fun ClockScreen(
                 }
             }
         } else {
-            val cardSize = min(min(boxMaxWidth * 0.62f, boxMaxHeight * 0.29f), 240.dp)
+            val cardSize = min(min(boxMaxWidth * 0.78f, boxMaxHeight * 0.305f), 310.dp)
             val fontSize = scaledSp(cardSize, 0.76f)
-            val pairGap = min(boxMaxHeight * 0.042f, 30.dp)
-            val groupWidth = min(boxMaxWidth, cardSize + 24.dp)
+            val dotPad = min(boxMaxHeight * 0.018f, 14.dp)
+            val groupWidth = min(boxMaxWidth, cardSize + 20.dp)
 
             Column(
                 modifier = Modifier
                     .align(Alignment.Center)
+                    .padding(bottom = if (settings.showSeconds) 12.dp else 0.dp)
                     .width(groupWidth),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -240,7 +243,13 @@ fun ClockScreen(
                     splitThickness = 4.dp,
                     onFlip = onDigitFlip
                 )
-                Spacer(modifier = Modifier.height(pairGap))
+                Spacer(modifier = Modifier.height(dotPad))
+                FlipColonDots(
+                    atmosphere = atmosphere,
+                    cardHeight = cardSize,
+                    isHorizontal = true
+                )
+                Spacer(modifier = Modifier.height(dotPad))
                 FlipDigitPair(
                     value = minuteText,
                     digitColor = digitColor,
@@ -257,7 +266,7 @@ fun ClockScreen(
                     onFlip = onDigitFlip
                 )
                 if (settings.showSeconds) {
-                    val secSize = 40.dp
+                    val secSize = 52.dp
                     FlipDigitPair(
                         value = secondText,
                         digitColor = digitColor,
@@ -274,7 +283,7 @@ fun ClockScreen(
                         onFlip = onDigitFlip,
                         modifier = Modifier
                             .align(Alignment.End)
-                            .padding(top = 12.dp)
+                            .padding(top = 10.dp)
                     )
                 }
             }
@@ -398,16 +407,17 @@ private fun TimerModeLayout(
         { AlertHelper.playFlipSound(settings.flipSound) }
     } else null
 
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(
-                horizontal = 24.dp,
-                vertical = if (isLandscape) 16.dp else 28.dp
-            )
-    ) {
-        val boxMaxWidth = maxWidth
-        val boxMaxHeight = maxHeight
+    Box(modifier = modifier.fillMaxSize()) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    horizontal = 16.dp,
+                    vertical = if (isLandscape) 14.dp else 24.dp
+                )
+        ) {
+            val boxMaxWidth = maxWidth
+            val boxMaxHeight = maxHeight
 
         if (isLandscape) {
             Column(
@@ -433,12 +443,12 @@ private fun TimerModeLayout(
                 )
             }
 
-            val sideClearance = 76.dp
+            val sideClearance = 56.dp
             val digitsAreaWidth = (boxMaxWidth - sideClearance * 2).coerceAtLeast(200.dp)
-            val gap = min(digitsAreaWidth * 0.02f, 14.dp).coerceAtLeast(5.dp)
+            val gap = min(digitsAreaWidth * 0.018f, 12.dp).coerceAtLeast(5.dp)
             val cardSize = min(
-                (digitsAreaWidth - gap * 4 - 20.dp) / 3.25f,
-                min(boxMaxHeight * 0.64f, 195.dp)
+                (digitsAreaWidth - gap * 4 - 22.dp) / 3f,
+                min(boxMaxHeight * 0.72f, 260.dp)
             )
             val fontSize = scaledSp(cardSize, 0.76f)
 
@@ -532,11 +542,11 @@ private fun TimerModeLayout(
                 )
             }
 
-            val cardSize = min(min(boxMaxWidth * 0.56f, boxMaxHeight * 0.24f), 192.dp)
+            val cardSize = min(min(boxMaxWidth * 0.72f, boxMaxHeight * 0.27f), 255.dp)
             val fontSize = scaledSp(cardSize, 0.76f)
-            val pairGap = min(boxMaxHeight * 0.032f, 22.dp)
-            val groupWidth = min(boxMaxWidth, cardSize + 24.dp)
-            val secSize = 40.dp
+            val dotPad = min(boxMaxHeight * 0.015f, 12.dp)
+            val groupWidth = min(boxMaxWidth, cardSize + 20.dp)
+            val secSize = 52.dp
 
             Column(
                 modifier = Modifier
@@ -559,7 +569,13 @@ private fun TimerModeLayout(
                     splitThickness = 4.dp,
                     onFlip = onDigitFlip
                 )
-                Spacer(modifier = Modifier.height(pairGap))
+                Spacer(modifier = Modifier.height(dotPad))
+                FlipColonDots(
+                    atmosphere = atmosphere,
+                    cardHeight = cardSize,
+                    isHorizontal = true
+                )
+                Spacer(modifier = Modifier.height(dotPad))
                 FlipDigitPair(
                     value = secondValue,
                     digitColor = digitColor,
@@ -595,18 +611,23 @@ private fun TimerModeLayout(
                 )
             }
 
-            TimerActionButtons(
-                isLandscape = false,
-                isRunning = isRunning,
-                onOpenSettings = onOpenSettings,
-                onStopReset = onReset,
-                onTogglePlayPause = onTogglePlayPause,
-                btnBgColor = actionBtnBg,
-                btnIconColor = actionBtnIcon,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 18.dp)
-            )
         }
+    }
+
+    if (!isLandscape) {
+        TimerActionButtons(
+            isLandscape = false,
+            isRunning = isRunning,
+            onOpenSettings = onOpenSettings,
+            onStopReset = onReset,
+            onTogglePlayPause = onTogglePlayPause,
+            btnBgColor = actionBtnBg,
+            btnIconColor = actionBtnIcon,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 14.dp)
+        )
+    }
     }
 }

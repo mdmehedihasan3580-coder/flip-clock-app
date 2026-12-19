@@ -2,13 +2,9 @@ package com.flipclock.app.ui.sheets
 
 import android.content.pm.PackageManager
 import android.os.Build
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,6 +26,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -74,9 +73,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -123,6 +122,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 private val DigitColorPresets = listOf(
     "Classic" to 0xFFDCDCDC,
@@ -149,6 +149,7 @@ private fun ApplePopupDialog(
     subtitle: String? = null,
     onDismiss: () -> Unit,
     headerExtra: @Composable (() -> Unit)? = null,
+    scrollableBody: Boolean = true,
     content: @Composable ColumnScope.() -> Unit
 ) {
     var entered by remember { mutableStateOf(false) }
@@ -170,13 +171,23 @@ private fun ApplePopupDialog(
             modifier = Modifier
                 .fillMaxWidth(0.92f)
                 .widthIn(max = 430.dp)
-                .heightIn(max = 640.dp)
+                .then(
+                    if (scrollableBody) {
+                        Modifier.heightIn(max = 640.dp)
+                    } else {
+                        Modifier
+                            .fillMaxHeight(0.82f)
+                            .heightIn(max = 640.dp)
+                    }
+                )
                 .scale(scale)
                 .clip(RoundedCornerShape(28.dp))
                 .background(Color(0xFF161618))
                 .border(1.dp, Color(0x1FFFFFFF), RoundedCornerShape(28.dp))
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = if (scrollableBody) Modifier.fillMaxWidth() else Modifier.fillMaxSize()
+            ) {
                 // Header
                 Row(
                     modifier = Modifier
@@ -226,14 +237,23 @@ private fun ApplePopupDialog(
 
                 HorizontalDivider(color = Color(0x14FFFFFF))
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 20.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    content = content
-                )
+                if (scrollableBody) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 20.dp, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        content = content
+                    )
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        content = content
+                    )
+                }
             }
         }
     }
@@ -484,7 +504,8 @@ fun SettingsSheet(
     onDismiss: () -> Unit
 ) {
     val tabs = listOf("Theme", "Clock", "Sound & Display", "About")
-    var selectedTab by remember { mutableIntStateOf(0) }
+    val pagerState = rememberPagerState(initialPage = 0, pageCount = { tabs.size })
+    val scope = rememberCoroutineScope()
     var showRgbFineTune by remember { mutableStateOf(false) }
     var activeSoundPicker by remember { mutableStateOf<SoundPickerType?>(null) }
     val currentColor = Color(settings.digitColorArgb)
@@ -517,6 +538,7 @@ fun SettingsSheet(
     ApplePopupDialog(
         title = "Settings",
         onDismiss = onDismiss,
+        scrollableBody = false,
         headerExtra = {
             Row(
                 modifier = Modifier
@@ -527,13 +549,17 @@ fun SettingsSheet(
                 horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 tabs.forEachIndexed { idx, label ->
-                    val active = idx == selectedTab
+                    val active = idx == pagerState.currentPage
                     Box(
                         modifier = Modifier
                             .weight(if (idx == 2) 1.55f else 1f)
                             .clip(RoundedCornerShape(9.dp))
                             .background(if (active) Color(0xFF3A3A3E) else Color.Transparent)
-                            .clickable { selectedTab = idx }
+                            .clickable {
+                                scope.launch {
+                                    pagerState.animateScrollToPage(idx)
+                                }
+                            }
                             .padding(vertical = 8.dp, horizontal = 2.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -549,12 +575,18 @@ fun SettingsSheet(
             }
         }
     ) {
-        AnimatedContent(
-            targetState = selectedTab,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
-            label = "settingsTab"
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.Top
         ) { tab ->
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
                 when (tab) {
                     0 -> {
                         val previewAtm = resolveClockThemeAtmosphere(
@@ -1104,6 +1136,7 @@ fun SettingsSheet(
 
                         SectionLabel("Home Screen Widget")
                         WidgetSetupCard(
+                            activeTheme = settings.clockTheme,
                             is24Hour = settings.is24Hour,
                             leadingZeroHour = settings.leadingZeroHour
                         )
@@ -1234,18 +1267,15 @@ fun SettingsSheet(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(64.dp)
+                                    .size(68.dp)
                                     .clip(RoundedCornerShape(16.dp))
-                                    .background(Color.Black)
-                                    .border(1.dp, Color(0x24FFFFFF), RoundedCornerShape(16.dp)),
+                                    .border(1.dp, Color(0x28FFFFFF), RoundedCornerShape(16.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Image(
-                                    painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                                    painter = painterResource(id = R.drawable.ic_about_icon),
                                     contentDescription = "Flip Clock Icon",
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .graphicsLayer(scaleX = 1.48f, scaleY = 1.48f)
+                                    modifier = Modifier.fillMaxSize()
                                 )
                             }
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1779,14 +1809,114 @@ private fun RgbChannelSlider(
     }
 }
 
+private data class WidgetThemeVisuals(
+    val theme: ClockTheme,
+    val label: String,
+    val bgColor: Color,
+    val bgBorder: Color,
+    val cardColor: Color,
+    val cardBorder: Color,
+    val digitColor: Color,
+    val ampmColor: Color,
+    val dotColor: Color,
+    val dateColor: Color,
+    val seamColor: Color
+)
+
+private val WidgetThemeVisualList = listOf(
+    WidgetThemeVisuals(
+        theme = ClockTheme.CLASSIC_PAIRED,
+        label = "Classic",
+        bgColor = Color(0xFF09090B),
+        bgBorder = Color(0x22FFFFFF),
+        cardColor = Color(0xFF1B1B20),
+        cardBorder = Color(0x24FFFFFF),
+        digitColor = Color(0xFFE8E8EC),
+        ampmColor = Color(0xFF8E8E93),
+        dotColor = Color(0xFFDCDCDC),
+        dateColor = Color(0xFFA0A0A8),
+        seamColor = Color(0xCC000000)
+    ),
+    WidgetThemeVisuals(
+        theme = ClockTheme.CLASSIC_DARK,
+        label = "Dark",
+        bgColor = Color(0xFF141519),
+        bgBorder = Color(0x24FFFFFF),
+        cardColor = Color(0xFF232428),
+        cardBorder = Color(0x22FFFFFF),
+        digitColor = Color(0xFFF2F2F5),
+        ampmColor = Color(0xFF8E919A),
+        dotColor = Color(0xFFE2E4EC),
+        dateColor = Color(0xFF8E919A),
+        seamColor = Color(0xCC0D0E10)
+    ),
+    WidgetThemeVisuals(
+        theme = ClockTheme.MINIMALIST_LIGHT,
+        label = "Light",
+        bgColor = Color(0xFFF5F2EB),
+        bgBorder = Color(0x1F252524),
+        cardColor = Color(0xFFEDEAE2),
+        cardBorder = Color(0x1C252524),
+        digitColor = Color(0xFF252524),
+        ampmColor = Color(0xFF767268),
+        dotColor = Color(0xFF3A3833),
+        dateColor = Color(0xFF58554E),
+        seamColor = Color(0x88C9C3B6)
+    ),
+    WidgetThemeVisuals(
+        theme = ClockTheme.RETRO_VINTAGE,
+        label = "Retro",
+        bgColor = Color(0xFF2B1B12),
+        bgBorder = Color(0x55D69F4C),
+        cardColor = Color(0xFFF2EAD6),
+        cardBorder = Color(0x44B59467),
+        digitColor = Color(0xFF3A2416),
+        ampmColor = Color(0xFF7D5A38),
+        dotColor = Color(0xFFD69F4C),
+        dateColor = Color(0xFFD6B88D),
+        seamColor = Color(0x773B281B)
+    ),
+    WidgetThemeVisuals(
+        theme = ClockTheme.CYBERPUNK_NEON,
+        label = "Neon",
+        bgColor = Color(0xFF0B0D19),
+        bgBorder = Color(0x6638E8FF),
+        cardColor = Color(0xFF111B3A),
+        cardBorder = Color(0x6638E8FF),
+        digitColor = Color(0xFF68EEFF),
+        ampmColor = Color(0xFF7C74E8),
+        dotColor = Color(0xFF38E8FF),
+        dateColor = Color(0xFF67C6FF),
+        seamColor = Color(0xCC070A16)
+    ),
+    WidgetThemeVisuals(
+        theme = ClockTheme.FOREST_BOTANICAL,
+        label = "Forest",
+        bgColor = Color(0xFF9EB099),
+        bgBorder = Color(0x442E3D30),
+        cardColor = Color(0xFF2E3D30),
+        cardBorder = Color(0x30EDE7D5),
+        digitColor = Color(0xFFEDE7D5),
+        ampmColor = Color(0xFFBCC8B8),
+        dotColor = Color(0xFFDEC189),
+        dateColor = Color(0xFF1F2C21),
+        seamColor = Color(0xAA1E2A20)
+    )
+)
+
 @Composable
 private fun WidgetSetupCard(
+    activeTheme: ClockTheme,
     is24Hour: Boolean,
     leadingZeroHour: Boolean
 ) {
     val context = LocalContext.current
+    var selectedTheme by remember(activeTheme) { mutableStateOf(activeTheme) }
     var hintMessage by remember { mutableStateOf<String?>(null) }
     val fontSpec = remember { resolveClockFontSpec(ClockFont.SWISS_TALL) }
+    val visuals = remember(selectedTheme) {
+        WidgetThemeVisualList.firstOrNull { it.theme == selectedTheme } ?: WidgetThemeVisualList.first()
+    }
 
     val now = remember { Date() }
     val hourText = remember(is24Hour, leadingZeroHour) {
@@ -1806,152 +1936,219 @@ private fun WidgetSetupCard(
     }
 
     InsetGroupCard {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(14.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Live Mini Widget Preview
-            Column(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xFF0B0B0D))
-                    .border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(14.dp))
-                    .padding(horizontal = 12.dp, vertical = 9.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(5.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                // Live Mini Widget Preview for selected theme
+                Column(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(visuals.bgColor)
+                        .border(1.dp, visuals.bgBorder, RoundedCornerShape(14.dp))
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 38.dp, height = 34.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFF19191D))
-                            .border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(8.dp)),
-                        contentAlignment = Alignment.Center
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        if (amPmText != null) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(visuals.cardColor)
+                                .border(1.dp, visuals.cardBorder, RoundedCornerShape(8.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (amPmText != null) {
+                                Text(
+                                    text = amPmText,
+                                    fontSize = 6.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = visuals.ampmColor,
+                                    modifier = Modifier
+                                        .align(Alignment.TopStart)
+                                        .padding(start = 3.dp, top = 2.dp)
+                                )
+                            }
                             Text(
-                                text = amPmText,
-                                fontSize = 7.sp,
+                                text = hourText,
+                                fontSize = 20.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF8E8E93),
+                                fontFamily = fontSpec.fontFamily,
+                                color = visuals.digitColor,
+                                style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false))
+                            )
+                            Box(
                                 modifier = Modifier
-                                    .align(Alignment.TopStart)
-                                    .padding(start = 3.dp, top = 2.dp)
+                                    .fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(visuals.seamColor)
+                                    .align(Alignment.Center)
                             )
                         }
-                        Text(
-                            text = hourText,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = fontSpec.fontFamily,
-                            color = Color(0xFFE2E2E6),
-                            style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false))
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Box(modifier = Modifier.size(3.dp).clip(CircleShape).background(visuals.dotColor))
+                            Box(modifier = Modifier.size(3.dp).clip(CircleShape).background(visuals.dotColor))
+                        }
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .height(1.dp)
-                                .background(Color(0xCC000000))
-                                .align(Alignment.Center)
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(visuals.cardColor)
+                                .border(1.dp, visuals.cardBorder, RoundedCornerShape(8.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = minuteText,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = fontSpec.fontFamily,
+                                color = visuals.digitColor,
+                                style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false))
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(visuals.seamColor)
+                                    .align(Alignment.Center)
+                            )
+                        }
+                    }
+                    Text(
+                        text = dateLabel,
+                        fontSize = 7.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp,
+                        color = visuals.dateColor
+                    )
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Widgets,
+                            contentDescription = null,
+                            tint = Color(0xFF00ACC1),
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = visuals.theme.label,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White,
+                            maxLines = 1
                         )
                     }
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Box(modifier = Modifier.size(3.dp).clip(CircleShape).background(Color(0xFFDCDCDC)))
-                        Box(modifier = Modifier.size(3.dp).clip(CircleShape).background(Color(0xFFDCDCDC)))
-                    }
+                    Text(
+                        text = "6 themed resizable widgets",
+                        fontSize = 10.sp,
+                        color = Color(0xFF98989E)
+                    )
                     Box(
                         modifier = Modifier
-                            .size(width = 38.dp, height = 34.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFF19191D))
-                            .border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(8.dp)),
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xFF00ACC1))
+                            .clickable {
+                                val requested = FlipClockWidgetProvider.requestPinWidget(context, selectedTheme)
+                                hintMessage = if (requested) {
+                                    "Confirm in your launcher prompt to add ${visuals.theme.label}."
+                                } else {
+                                    "Long-press Home screen → Widgets → Flip Clock · ${visuals.theme.label}."
+                                }
+                            }
+                            .padding(vertical = 7.dp, horizontal = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = minuteText,
-                            fontSize = 20.sp,
+                            text = "Add to Home",
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = fontSpec.fontFamily,
-                            color = Color(0xFFE2E2E6),
-                            style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false))
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(1.dp)
-                                .background(Color(0xCC000000))
-                                .align(Alignment.Center)
+                            color = Color.Black
                         )
                     }
                 }
-                Text(
-                    text = dateLabel,
-                    fontSize = 8.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.1.sp,
-                    color = Color(0xFF98989E)
-                )
             }
 
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Widgets,
-                        contentDescription = null,
-                        tint = Color(0xFF00ACC1),
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = "Clock Widget",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.White
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0xFF00ACC1))
-                        .clickable {
-                            val requested = FlipClockWidgetProvider.requestPinWidget(context)
-                            hintMessage = if (requested) {
-                                "Confirm in your launcher prompt to add the widget."
-                            } else {
-                                "Long-press Home screen → Widgets → Flip Clock."
+            // 6 Theme Widget Picker Grid (2 rows × 3 columns)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                WidgetThemeVisualList.chunked(3).forEach { rowItems ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        rowItems.forEach { item ->
+                            val isSelected = item.theme == selectedTheme
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (isSelected) Color(0x2900ACC1) else Color(0xFF232327))
+                                    .border(
+                                        width = if (isSelected) 1.5.dp else 1.dp,
+                                        color = if (isSelected) Color(0xFF00ACC1) else Color(0x14FFFFFF),
+                                        shape = RoundedCornerShape(10.dp)
+                                    )
+                                    .clickable {
+                                        selectedTheme = item.theme
+                                        hintMessage = null
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(16.dp)
+                                        .clip(RoundedCornerShape(5.dp))
+                                        .background(item.bgColor)
+                                        .border(1.dp, item.cardColor, RoundedCornerShape(5.dp)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(item.digitColor)
+                                    )
+                                }
+                                Text(
+                                    text = item.label,
+                                    fontSize = 10.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isSelected) Color.White else Color(0xFFC8C8CE),
+                                    maxLines = 1
+                                )
                             }
                         }
-                        .padding(vertical = 7.dp, horizontal = 10.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "Add to Home",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.Black
-                    )
+                    }
                 }
-                if (hintMessage != null) {
-                    Text(
-                        text = hintMessage.orEmpty(),
-                        fontSize = 10.sp,
-                        lineHeight = 13.sp,
-                        color = Color(0xFF98989E)
-                    )
-                }
+            }
+
+            if (hintMessage != null) {
+                Text(
+                    text = hintMessage.orEmpty(),
+                    fontSize = 10.sp,
+                    lineHeight = 13.sp,
+                    color = Color(0xFF98989E)
+                )
             }
         }
     }

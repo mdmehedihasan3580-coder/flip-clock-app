@@ -575,26 +575,29 @@ private fun FlipCardContent(
                 .align(Alignment.Center)
         )
 
-        // Subtle mechanical side hinges
+        // Subtle mechanical side hinges (scaled to card height so small seconds cards stay spacious)
         if (visuals.showSideHinges) {
+            val hingeW = (height * 0.025f).coerceIn(2.dp, 4.dp)
+            val hingeH = (height * 0.08f).coerceIn(6.dp, 12.dp)
+            val hingeCorner = (hingeW * 0.5f).coerceAtLeast(1.dp)
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterStart)
-                    .width(4.dp)
-                    .height(12.dp)
+                    .width(hingeW)
+                    .height(hingeH)
                     .background(
                         Brush.verticalGradient(visuals.hingeColors),
-                        RoundedCornerShape(topEnd = 2.dp, bottomEnd = 2.dp)
+                        RoundedCornerShape(topEnd = hingeCorner, bottomEnd = hingeCorner)
                     )
             )
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
-                    .width(4.dp)
-                    .height(12.dp)
+                    .width(hingeW)
+                    .height(hingeH)
                     .background(
                         Brush.verticalGradient(visuals.hingeColors),
-                        RoundedCornerShape(topStart = 2.dp, bottomStart = 2.dp)
+                        RoundedCornerShape(topStart = hingeCorner, bottomStart = hingeCorner)
                     )
             )
         }
@@ -649,49 +652,62 @@ private fun CardHalf(
 fun FlipColonDots(
     atmosphere: ClockThemeAtmosphere,
     cardHeight: Dp,
+    isHorizontal: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val dotSize = (cardHeight * 0.048f).coerceIn(5.dp, 12.dp)
-    val dotGap = (cardHeight * 0.145f).coerceIn(10.dp, 36.dp)
+    val dotSize = (cardHeight * 0.050f).coerceIn(6.dp, 13.dp)
+    val dotGap = (cardHeight * 0.145f).coerceIn(12.dp, 36.dp)
     val hasGlow = (atmosphere.colonDotGlowArgb ushr 24) > 0L
 
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(dotGap),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        repeat(2) {
-            Box(contentAlignment = Alignment.Center) {
-                if (hasGlow) {
-                    Box(
-                        modifier = Modifier
-                            .size(dotSize * 1.9f)
-                            .clip(CircleShape)
-                            .background(
-                                Brush.radialGradient(
-                                    listOf(
-                                        Color(atmosphere.colonDotGlowArgb),
-                                        Color.Transparent
-                                    )
-                                )
-                            )
-                    )
-                }
+    val renderDot: @Composable () -> Unit = {
+        Box(contentAlignment = Alignment.Center) {
+            if (hasGlow) {
                 Box(
                     modifier = Modifier
-                        .size(dotSize)
+                        .size(dotSize * 1.9f)
                         .clip(CircleShape)
                         .background(
-                            Brush.verticalGradient(
+                            Brush.radialGradient(
                                 listOf(
-                                    Color(atmosphere.colonDotTopArgb),
-                                    Color(atmosphere.colonDotBottomArgb)
+                                    Color(atmosphere.colonDotGlowArgb),
+                                    Color.Transparent
                                 )
                             )
                         )
-                        .border(0.75.dp, Color(atmosphere.colonDotBorderArgb), CircleShape)
                 )
             }
+            Box(
+                modifier = Modifier
+                    .size(dotSize)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color(atmosphere.colonDotTopArgb),
+                                Color(atmosphere.colonDotBottomArgb)
+                            )
+                        )
+                    )
+                    .border(0.75.dp, Color(atmosphere.colonDotBorderArgb), CircleShape)
+            )
+        }
+    }
+
+    if (isHorizontal) {
+        Row(
+            modifier = modifier,
+            horizontalArrangement = Arrangement.spacedBy(dotGap),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            repeat(2) { renderDot() }
+        }
+    } else {
+        Column(
+            modifier = modifier,
+            verticalArrangement = Arrangement.spacedBy(dotGap),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            repeat(2) { renderDot() }
         }
     }
 }

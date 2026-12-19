@@ -2,4 +2,16 @@
 <resources>
     <string name="app_name">Flip Clock</string>
     <string name="widget_description">Flip clock with hours, minutes, and date</string>
+    <string name="widget_label_classic_paired">Flip Clock · Classic Paired</string>
+    <string name="widget_desc_classic_paired">Pure black OLED flip clock widget</string>
+    <string name="widget_label_classic_dark">Flip Clock · Classic Dark</string>
+    <string name="widget_desc_classic_dark">Matte obsidian flip clock widget</string>
+    <string name="widget_label_minimalist_light">Flip Clock · Minimalist Light</string>
+    <string name="widget_desc_minimalist_light">Nordic paper light flip clock widget</string>
+    <string name="widget_label_retro_vintage">Flip Clock · Retro Vintage</string>
+    <string name="widget_desc_retro_vintage">Brass and walnut flip clock widget</string>
+    <string name="widget_label_cyberpunk_neon">Flip Clock · Cyberpunk Neon</string>
+    <string name="widget_desc_cyberpunk_neon">Electric cyan neon flip clock widget</string>
+    <string name="widget_label_forest_botanical">Flip Clock · Forest Botanical</string>
+    <string name="widget_desc_forest_botanical">Botanical sage green flip clock widget</string>
 </resources>

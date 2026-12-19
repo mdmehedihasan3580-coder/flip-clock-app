@@ -42,13 +42,13 @@ export const SubtleSettingsButton: React.FC<SubtleSettingsButtonProps> = ({
             }
           : undefined
       }
-      className={`fixed z-30 w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer active:scale-95 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-[#00ACC1] ${
+      className={`fixed z-30 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 cursor-pointer active:scale-95 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-[#00ACC1] ${
         atmosphere ? '' : 'bg-[#262626]/20 text-[#666666]'
-      } ${isLandscape ? 'bottom-4 right-5' : 'bottom-[38px] right-4'} ${
+      } ${isLandscape ? 'bottom-3.5 right-4' : 'bottom-4 right-3.5'} ${
         visible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
       }`}
     >
-      <Settings className="w-[18px] h-[18px]" strokeWidth={2} />
+      <Settings className="w-[15px] h-[15px]" strokeWidth={2} />
     </button>
   );
 };
@@ -85,13 +85,13 @@ export const SubtleReminderButton: React.FC<SubtleReminderButtonProps> = ({
             }
           : undefined
       }
-      className={`fixed z-30 w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer active:scale-95 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-[#00ACC1] ${
+      className={`fixed z-30 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 cursor-pointer active:scale-95 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-[#00ACC1] ${
         atmosphere ? '' : 'bg-[#262626]/20 text-[#666666]'
-      } ${isLandscape ? 'bottom-4 right-16' : 'bottom-[38px] right-[60px]'} ${
+      } ${isLandscape ? 'bottom-3.5 right-[56px]' : 'bottom-4 right-[54px]'} ${
         visible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
       }`}
     >
-      <AlarmClock className="w-[18px] h-[18px]" strokeWidth={2} />
+      <AlarmClock className="w-[15px] h-[15px]" strokeWidth={2} />
       {hasActiveReminder && (
         <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#00ACC1]" />
       )}
@@ -125,7 +125,7 @@ export const TimerActionButtons: React.FC<TimerActionButtonsProps> = ({
     <div
       onClick={(e) => e.stopPropagation()}
       className={`flex items-center justify-center ${
-        isLandscape ? 'flex-col gap-[16px]' : 'flex-row gap-[16px]'
+        isLandscape ? 'flex-col gap-[14px]' : 'flex-row gap-[12px]'
       } ${className}`}
     >
       <CircleActionButton
@@ -221,9 +221,9 @@ export const ModeNavigationBar: React.FC<ModeNavigationBarProps> = ({
             }
           : undefined
       }
-      className={`fixed left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-2 py-[5px] rounded-3xl backdrop-blur-md border transition-opacity duration-200 ${
+      className={`fixed left-1/2 -translate-x-1/2 z-30 flex items-center gap-1 p-[3px] rounded-full backdrop-blur-md border transition-opacity duration-200 ${
         atmosphere ? '' : 'bg-[#161616]/85 border-[#2B2B2B]'
-      } ${isLandscape ? 'bottom-3' : 'top-3'} ${
+      } ${isLandscape ? 'bottom-2.5' : 'top-2.5'} ${
         visible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
       }`}
     >
@@ -242,7 +242,7 @@ export const ModeNavigationBar: React.FC<ModeNavigationBarProps> = ({
                   }
                 : undefined
             }
-            className={`px-3.5 py-2 min-h-[36px] rounded-[18px] text-[11px] leading-none tracking-[0.09em] whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#00ACC1] ${
+            className={`px-2.5 py-[5px] min-h-[26px] rounded-full text-[9.5px] leading-none tracking-[0.08em] whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#00ACC1] ${
               selected ? 'font-semibold' : 'font-medium'
             } ${
               atmosphere
@@ -291,8 +291,8 @@ export const BatteryStatusBadge: React.FC<BatteryStatusBadgeProps> = ({
   return (
     <div
       aria-label={`Battery ${levelPercent}%${isCharging ? ', charging' : ''}`}
-      className={`fixed z-20 flex items-center gap-1.5 pointer-events-none select-none transition-opacity duration-300 ${
-        isLandscape ? 'bottom-4 left-6' : 'bottom-[38px] left-5'
+      className={`fixed z-20 h-8 flex items-center gap-1.5 pointer-events-none select-none transition-opacity duration-300 ${
+        isLandscape ? 'bottom-3.5 left-5' : 'bottom-4 left-4'
       }`}
       style={{
         color: accentColor,

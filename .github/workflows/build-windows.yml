@@ -1,13 +1,15 @@
-name: Build & Release Windows EXE
+name: Release Windows EXE
 
 on:
   push:
-    branches: [ "main", "master" ]
-    tags: [ "v*", "[0-9]*" ]
+    tags:
+      - "win-v*"
+      - "windows-v*"
+      - "exe-v*"
   workflow_dispatch:
     inputs:
       version_tag:
-        description: 'Optional release version tag (e.g. v1.2.0)'
+        description: 'Windows release tag (e.g. win-v1.0.0). Leave empty to build artifact only.'
         required: false
         default: ''
 
@@ -28,27 +30,51 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Resolve release version from tag
+      - name: Resolve Windows version from tag
         id: version
         shell: bash
+        env:
+          INPUT_TAG: ${{ github.event.inputs.version_tag }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          TAG_VER=""
-          if [ -n "${{ github.event.inputs.version_tag }}" ]; then
-            TAG_VER="${{ github.event.inputs.version_tag }}"
-          elif [ "${{ github.ref_type }}" = "tag" ]; then
-            TAG_VER="${{ github.ref_name }}"
+          RAW_TAG=""
+          HAS_EXPLICIT_TAG="false"
+
+          if [ -n "$INPUT_TAG" ]; then
+            RAW_TAG="$INPUT_TAG"
+            HAS_EXPLICIT_TAG="true"
+          elif [ "$REF_TYPE" = "tag" ]; then
+            RAW_TAG="$REF_NAME"
+            HAS_EXPLICIT_TAG="true"
           else
-            TAG_VER="$(git describe --tags --abbrev=0 2>/dev/null || true)"
+            RAW_TAG="$(git tag --list 'win-v*' 'windows-v*' 'exe-v*' --sort=-v:refname | head -n 1 || true)"
           fi
 
-          CLEAN_VER="${TAG_VER#v}"
+          CLEAN_VER="$RAW_TAG"
+          CLEAN_VER="${CLEAN_VER#windows-}"
+          CLEAN_VER="${CLEAN_VER#win-}"
+          CLEAN_VER="${CLEAN_VER#exe-}"
+          CLEAN_VER="${CLEAN_VER#v}"
+
           if [ -z "$CLEAN_VER" ]; then
             CLEAN_VER="1.0.0"
           fi
 
+          if [ "$HAS_EXPLICIT_TAG" = "true" ]; then
+            case "$RAW_TAG" in
+              win-v*|windows-v*|exe-v*) RELEASE_TAG="$RAW_TAG" ;;
+              v*) RELEASE_TAG="win-$RAW_TAG" ;;
+              *) RELEASE_TAG="win-v$RAW_TAG" ;;
+            esac
+          else
+            RELEASE_TAG=""
+          fi
+
           echo "app_version=$CLEAN_VER" >> "$GITHUB_OUTPUT"
-          echo "release_tag=${TAG_VER:-latest}" >> "$GITHUB_OUTPUT"
-          echo "Resolved Windows version: $CLEAN_VER (tag: ${TAG_VER:-latest})"
+          echo "release_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          echo "has_explicit_tag=$HAS_EXPLICIT_TAG" >> "$GITHUB_OUTPUT"
+          echo "Resolved Windows version: $CLEAN_VER (release tag: ${RELEASE_TAG:-artifact-only})"
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -84,19 +110,19 @@ jobs:
       - name: Upload EXE as Workflow Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: FlipClock-EXE
+          name: FlipClock-Windows-${{ steps.version.outputs.app_version }}
           path: FlipClock.exe
 
       - name: Publish Windows EXE to GitHub Releases
+        if: steps.version.outputs.has_explicit_tag == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.release_tag }}
-          name: Flip Clock v${{ steps.version.outputs.app_version }}
+          name: Flip Clock Windows v${{ steps.version.outputs.app_version }}
           body: |
-            Automated builds for **Flip Clock v${{ steps.version.outputs.app_version }}** (Android, Apple, and Windows pipelines release independently as soon as each finishes):
-            - **Android**: Download and install `FlipClock.apk`
-            - **Apple (iPhone / iPad)**: Download `FlipClock.ipa`
-            - **Windows**: Download and run portable `FlipClock.exe` (works 100% offline)
+            Standalone **Windows PC** release for **Flip Clock v${{ steps.version.outputs.app_version }}**:
+            - Download and run portable `FlipClock.exe` (works 100% offline, no installer required).
+            - Includes custom app icon, Pomodoro, Stopwatch, and Reminders.
           files: FlipClock.exe
           overwrite_files: true
           fail_on_unmatched_files: true

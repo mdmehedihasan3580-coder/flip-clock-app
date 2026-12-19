@@ -12,14 +12,16 @@
     android:paddingBottom="8dp">
 
     <LinearLayout
+        android:id="@+id/widget_cards_row"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:gravity="center"
         android:orientation="horizontal">
 
         <FrameLayout
-            android:layout_width="68dp"
-            android:layout_height="68dp"
+            android:id="@+id/widget_card_hour"
+            android:layout_width="76dp"
+            android:layout_height="76dp"
             android:background="@drawable/widget_card_bg">
 
             <TextClock
@@ -32,43 +34,50 @@
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="#E2E2E6"
-                android:textSize="36dp"
+                android:textColor="#E8E8EC"
+                android:textSize="44dp"
                 android:textStyle="bold" />
 
             <ImageView
+                android:id="@+id/widget_seam_hour"
                 android:layout_width="match_parent"
-                android:layout_height="1dp"
+                android:layout_height="1.5dp"
                 android:layout_gravity="center_vertical"
+                android:layout_marginStart="1dp"
+                android:layout_marginEnd="1dp"
                 android:background="#CC000000"
                 android:contentDescription="@null" />
         </FrameLayout>
 
         <LinearLayout
+            android:id="@+id/widget_colon"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="7dp"
-            android:layout_marginEnd="7dp"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
             android:gravity="center"
             android:orientation="vertical">
 
             <ImageView
-                android:layout_width="5dp"
-                android:layout_height="5dp"
-                android:layout_marginBottom="8dp"
+                android:id="@+id/widget_dot_top"
+                android:layout_width="6dp"
+                android:layout_height="6dp"
+                android:layout_marginBottom="9dp"
                 android:contentDescription="@null"
                 android:src="@drawable/widget_dot" />
 
             <ImageView
-                android:layout_width="5dp"
-                android:layout_height="5dp"
+                android:id="@+id/widget_dot_bottom"
+                android:layout_width="6dp"
+                android:layout_height="6dp"
                 android:contentDescription="@null"
                 android:src="@drawable/widget_dot" />
         </LinearLayout>
 
         <FrameLayout
-            android:layout_width="68dp"
-            android:layout_height="68dp"
+            android:id="@+id/widget_card_minute"
+            android:layout_width="76dp"
+            android:layout_height="76dp"
             android:background="@drawable/widget_card_bg">
 
             <TextClock
@@ -81,14 +90,17 @@
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="#E2E2E6"
-                android:textSize="36dp"
+                android:textColor="#E8E8EC"
+                android:textSize="44dp"
                 android:textStyle="bold" />
 
             <ImageView
+                android:id="@+id/widget_seam_minute"
                 android:layout_width="match_parent"
-                android:layout_height="1dp"
+                android:layout_height="1.5dp"
                 android:layout_gravity="center_vertical"
+                android:layout_marginStart="1dp"
+                android:layout_marginEnd="1dp"
                 android:background="#CC000000"
                 android:contentDescription="@null" />
         </FrameLayout>
@@ -98,15 +110,15 @@
         android:id="@+id/widget_date"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="7dp"
         android:format12Hour="EEE · MMM dd"
         android:format24Hour="EEE · MMM dd"
         android:includeFontPadding="false"
         android:letterSpacing="0.12"
         android:maxLines="1"
         android:textAllCaps="true"
-        android:textColor="#98989E"
-        android:textSize="10dp"
+        android:textColor="#A0A0A8"
+        android:textSize="11dp"
         android:textStyle="bold" />
 
 </LinearLayout>

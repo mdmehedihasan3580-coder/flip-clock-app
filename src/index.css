@@ -15,7 +15,6 @@
     padding: 0;
     overflow: hidden;
     font-family: var(--font-sans);
-    touch-action: pan-y;
     -webkit-tap-highlight-color: transparent;
     user-select: none;
   }
@@ -122,6 +121,16 @@
 
 .apple-scroll::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.28);
+}
+
+/* Hide scrollbar on horizontal swipe pagers */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Custom sleek range slider for dark popups */

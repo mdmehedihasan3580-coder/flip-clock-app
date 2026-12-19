@@ -4,15 +4,21 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+fun stripPlatformTagPrefix(raw: String): String =
+    raw.trim()
+        .replace(Regex("^(android|apk|ios|ipa|windows|win|exe)-", RegexOption.IGNORE_CASE), "")
+        .replace(Regex("^v", RegexOption.IGNORE_CASE), "")
+        .trim()
+
 val resolvedVersionName: String = run {
-    val prop = providers.gradleProperty("appVersionName").orNull?.trim()?.removePrefix("v")
+    val prop = providers.gradleProperty("appVersionName").orNull?.let(::stripPlatformTagPrefix)
     if (!prop.isNullOrBlank()) {
         prop
     } else {
         val gitTag = runCatching {
             providers.exec {
                 commandLine("git", "describe", "--tags", "--abbrev=0")
-            }.standardOutput.asText.get().trim().removePrefix("v")
+            }.standardOutput.asText.get().let(::stripPlatformTagPrefix)
         }.getOrNull()
         if (!gitTag.isNullOrBlank()) gitTag else "1.0.0"
     }

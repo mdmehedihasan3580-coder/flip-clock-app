@@ -6,6 +6,7 @@ dist/
 .gradle/
 app/build/
 build/
+.build-outputs/
 local.properties
 *.apk
 .kotlin/

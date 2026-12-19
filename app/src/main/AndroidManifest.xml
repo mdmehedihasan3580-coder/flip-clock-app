@@ -23,16 +23,82 @@
             </intent-filter>
         </activity>
 
+        <!-- 1. Classic Paired Widget -->
         <receiver
             android:name=".widget.FlipClockWidgetProvider"
             android:exported="true"
-            android:label="@string/app_name">
+            android:label="@string/widget_label_classic_paired">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/flip_clock_widget_info" />
+        </receiver>
+
+        <!-- 2. Classic Dark Widget -->
+        <receiver
+            android:name=".widget.ClassicDarkWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_label_classic_dark">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/flip_clock_widget_info_classic_dark" />
+        </receiver>
+
+        <!-- 3. Minimalist Light Widget -->
+        <receiver
+            android:name=".widget.MinimalistLightWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_label_minimalist_light">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/flip_clock_widget_info_minimalist_light" />
+        </receiver>
+
+        <!-- 4. Retro Vintage Widget -->
+        <receiver
+            android:name=".widget.RetroVintageWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_label_retro_vintage">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/flip_clock_widget_info_retro_vintage" />
+        </receiver>
+
+        <!-- 5. Cyberpunk Neon Widget -->
+        <receiver
+            android:name=".widget.CyberpunkNeonWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_label_cyberpunk_neon">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/flip_clock_widget_info_cyberpunk_neon" />
+        </receiver>
+
+        <!-- 6. Forest Botanical Widget -->
+        <receiver
+            android:name=".widget.ForestBotanicalWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_label_forest_botanical">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/flip_clock_widget_info_forest_botanical" />
         </receiver>
 
         <receiver

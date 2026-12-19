@@ -61,7 +61,7 @@ fun SubtleSettingsButton(
     ) {
         Box(
             modifier = Modifier
-                .size(36.dp)
+                .size(32.dp)
                 .clip(CircleShape)
                 .background(bgColor)
                 .clickable(onClick = onClick),
@@ -71,7 +71,7 @@ fun SubtleSettingsButton(
                 imageVector = Icons.Rounded.Settings,
                 contentDescription = "Settings",
                 tint = iconColor,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(15.dp)
             )
         }
     }
@@ -94,7 +94,7 @@ fun SubtleReminderButton(
     ) {
         Box(
             modifier = Modifier
-                .size(36.dp)
+                .size(32.dp)
                 .clip(CircleShape)
                 .background(bgColor)
                 .clickable(onClick = onClick),
@@ -104,13 +104,13 @@ fun SubtleReminderButton(
                 imageVector = Icons.Rounded.Alarm,
                 contentDescription = "Reminders",
                 tint = iconColor,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(15.dp)
             )
             if (hasActiveReminder) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(top = 6.dp, end = 6.dp)
+                        .padding(top = 5.dp, end = 5.dp)
                         .size(6.dp)
                         .clip(CircleShape)
                         .background(Color(0xFF00ACC1))
@@ -134,7 +134,7 @@ fun TimerActionButtons(
     if (isLandscape) {
         Column(
             modifier = modifier,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             CircleActionButton(
@@ -162,7 +162,7 @@ fun TimerActionButtons(
     } else {
         Row(
             modifier = modifier,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             CircleActionButton(
@@ -197,7 +197,7 @@ fun CircleActionButton(
     onClick: () -> Unit,
     bgColor: Color = Color(0xFFF2F2F2),
     iconColor: Color = Color(0xFF121212),
-    size: Dp = 30.dp
+    size: Dp = 32.dp
 ) {
     Box(
         modifier = Modifier
@@ -238,29 +238,30 @@ fun ModeNavigationBar(
     ) {
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(24.dp))
+                .clip(CircleShape)
                 .background(barBg)
-                .border(1.dp, barBorder, RoundedCornerShape(24.dp))
-                .padding(horizontal = 8.dp, vertical = 5.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                .border(1.dp, barBorder, CircleShape)
+                .padding(horizontal = 4.dp, vertical = 3.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             AppMode.entries.forEachIndexed { index, mode ->
                 val selected = index == currentModeIndex
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(CircleShape)
                         .background(if (selected) activeBg else Color.Transparent)
                         .clickable { onSelectMode(index) }
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = mode.label,
                         color = if (selected) activeText else inactiveText,
-                        fontSize = 11.sp,
+                        fontSize = 9.5.sp,
+                        lineHeight = 11.sp,
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        letterSpacing = 1.1.sp
+                        letterSpacing = 0.8.sp
                     )
                 }
             }
@@ -293,7 +294,9 @@ fun BatteryStatusBadge(
             val badgeAlpha = if (isCharging || isLow) 0.85f else 0.52f
 
             Row(
-                modifier = Modifier.alpha(badgeAlpha),
+                modifier = Modifier
+                    .height(32.dp)
+                    .alpha(badgeAlpha),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {

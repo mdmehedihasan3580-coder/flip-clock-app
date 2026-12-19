@@ -34,32 +34,32 @@ export const ClockScreen: React.FC<ClockScreenProps> = ({
   isActive,
   viewport,
 }) => {
-  const padX = 24;
-  const padY = isLandscape ? 20 : 28;
+  const padX = 16;
+  const padY = isLandscape ? 14 : 24;
   const availW = Math.max(260, viewport.width - padX * 2);
   const availH = Math.max(220, viewport.height - padY * 2);
 
   const isLandscapeThree = isLandscape && settings.showSeconds;
 
   const gap = isLandscapeThree
-    ? Math.max(6, Math.min(availW * 0.022, 18))
+    ? Math.max(5, Math.min(availW * 0.018, 14))
     : isLandscape
-      ? Math.max(10, Math.min(availW * 0.036, 32))
-      : Math.min(availH * 0.05, 36);
+      ? Math.max(10, Math.min(availW * 0.032, 24))
+      : Math.min(availH * 0.018, 14);
 
   const landscapeCardSize = isLandscapeThree
-    ? Math.min((availW - gap * 4 - 24) / 3.25, availH * 0.68, 280)
-    : Math.min((availW - gap * 2 - 18) * 0.37, availH * 0.72, 340);
+    ? Math.min((availW - gap * 4 - 24) / 3, availH * 0.76, 340)
+    : Math.min((availW - gap * 2 - 18) * 0.42, availH * 0.76, 380);
 
-  const portraitCardSize = Math.min(availW * 0.62, availH * 0.29, 255);
+  const portraitCardSize = Math.min(availW * 0.78, availH * 0.305, 320);
   const cardSize = isLandscape ? landscapeCardSize : portraitCardSize;
   const fontSize = Math.round(cardSize * 0.72);
 
   const handleFlip =
     isActive && settings.flipSoundEnabled ? () => playFlipSound(settings.flipSound) : undefined;
 
-  const portraitGroupWidth = Math.min(availW, portraitCardSize + 24);
-  const portraitSecSize = 40;
+  const portraitGroupWidth = Math.min(availW, portraitCardSize + 20);
+  const portraitSecSize = 52;
 
   return (
     <div
@@ -89,7 +89,7 @@ export const ClockScreen: React.FC<ClockScreenProps> = ({
             color: atmosphere.metaTextColor,
             opacity: atmosphere.isLightCanvas ? 0.68 : 0.62,
             fontSize: '12px',
-            top: isLandscape ? '26px' : '52px',
+            top: isLandscape ? '26px' : '54px',
           }}
         >
           {dateText}
@@ -156,7 +156,9 @@ export const ClockScreen: React.FC<ClockScreenProps> = ({
         </div>
       ) : (
         <div
-          className="flex flex-col items-center justify-center"
+          className={`flex flex-col items-center justify-center ${
+            settings.showSeconds ? 'pb-3' : ''
+          }`}
           style={{ width: `${Math.round(portraitGroupWidth)}px` }}
         >
           {amPmText && (
@@ -172,7 +174,7 @@ export const ClockScreen: React.FC<ClockScreenProps> = ({
           )}
           <div
             className="flex flex-col items-center justify-center"
-            style={{ gap: `${Math.round(Math.min(availH * 0.042, 30))}px` }}
+            style={{ gap: `${Math.round(Math.min(availH * 0.018, 14))}px` }}
           >
             <FlipDigitPair
               value={hourText}
@@ -188,6 +190,11 @@ export const ClockScreen: React.FC<ClockScreenProps> = ({
               digitFont={settings.digitFont}
               splitThickness={4}
               onFlip={handleFlip}
+            />
+            <FlipColonDots
+              atmosphere={atmosphere}
+              cardHeight={portraitCardSize}
+              isHorizontal={true}
             />
             <FlipDigitPair
               value={minuteText}
@@ -206,7 +213,7 @@ export const ClockScreen: React.FC<ClockScreenProps> = ({
             />
           </div>
           {settings.showSeconds && (
-            <div className="self-end mt-3">
+            <div className="self-end mt-2.5">
               <FlipDigitPair
                 value={secondText}
                 digitColor={settings.digitColorHex}
@@ -395,18 +402,18 @@ const TimerModeLayout: React.FC<TimerModeLayoutProps> = ({
   onReset,
   onTogglePlayPause,
 }) => {
-  const padX = 24;
-  const padY = isLandscape ? 16 : 28;
+  const padX = 16;
+  const padY = isLandscape ? 14 : 24;
   const availW = Math.max(260, viewport.width - padX * 2);
   const availH = Math.max(220, viewport.height - padY * 2);
   const handleFlip =
     isActive && settings.flipSoundEnabled ? () => playFlipSound(settings.flipSound) : undefined;
 
   if (isLandscape) {
-    const sideClearance = 76;
+    const sideClearance = 56;
     const digitsAreaWidth = Math.max(200, availW - sideClearance * 2);
-    const gap = Math.max(6, Math.min(digitsAreaWidth * 0.02, 16));
-    const cardSize = Math.min((digitsAreaWidth - gap * 4 - 22) / 3.25, availH * 0.64, 240);
+    const gap = Math.max(5, Math.min(digitsAreaWidth * 0.018, 12));
+    const cardSize = Math.min((digitsAreaWidth - gap * 4 - 22) / 3, availH * 0.72, 300);
     const fontSize = Math.round(cardSize * 0.72);
 
     return (
@@ -498,11 +505,11 @@ const TimerModeLayout: React.FC<TimerModeLayoutProps> = ({
     );
   }
 
-  const cardSize = Math.min(availW * 0.56, availH * 0.24, 215);
+  const cardSize = Math.min(availW * 0.72, availH * 0.27, 265);
   const fontSize = Math.round(cardSize * 0.72);
-  const gap = Math.min(availH * 0.032, 22);
-  const groupWidth = Math.min(availW, cardSize + 24);
-  const secSize = 40;
+  const gap = Math.min(availH * 0.015, 12);
+  const groupWidth = Math.min(availW, cardSize + 20);
+  const secSize = 52;
 
   return (
     <div
@@ -549,6 +556,11 @@ const TimerModeLayout: React.FC<TimerModeLayoutProps> = ({
             splitThickness={4}
             onFlip={handleFlip}
           />
+          <FlipColonDots
+            atmosphere={atmosphere}
+            cardHeight={cardSize}
+            isHorizontal={true}
+          />
           <FlipDigitPair
             value={secondValue}
             digitColor={settings.digitColorHex}
@@ -593,7 +605,7 @@ const TimerModeLayout: React.FC<TimerModeLayoutProps> = ({
         onStopReset={onReset}
         onTogglePlayPause={onTogglePlayPause}
         atmosphere={atmosphere}
-        className="absolute bottom-7 left-1/2 -translate-x-1/2"
+        className="absolute bottom-4 left-1/2 -translate-x-1/2"
       />
     </div>
   );
