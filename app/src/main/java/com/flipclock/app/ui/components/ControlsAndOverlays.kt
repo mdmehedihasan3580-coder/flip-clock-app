@@ -49,8 +49,9 @@ import com.flipclock.app.model.ClockThemeAtmosphere
 fun SubtleSettingsButton(
     visible: Boolean,
     onClick: () -> Unit,
-    bgColor: Color = Color(0x2E262626),
-    iconColor: Color = Color(0xFF666666),
+    bgColor: Color = Color(0xB33A3C42),
+    iconColor: Color = Color(0xFFB5B8C2),
+    borderColor: Color = Color(0x26FFFFFF),
     modifier: Modifier = Modifier
 ) {
     AnimatedVisibility(
@@ -64,6 +65,7 @@ fun SubtleSettingsButton(
                 .size(32.dp)
                 .clip(CircleShape)
                 .background(bgColor)
+                .border(1.dp, borderColor, CircleShape)
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center
         ) {
@@ -82,8 +84,9 @@ fun SubtleReminderButton(
     visible: Boolean,
     hasActiveReminder: Boolean = false,
     onClick: () -> Unit,
-    bgColor: Color = Color(0x2E262626),
-    iconColor: Color = Color(0xFF666666),
+    bgColor: Color = Color(0xB33A3C42),
+    iconColor: Color = Color(0xFFB5B8C2),
+    borderColor: Color = Color(0x26FFFFFF),
     modifier: Modifier = Modifier
 ) {
     AnimatedVisibility(
@@ -97,6 +100,7 @@ fun SubtleReminderButton(
                 .size(32.dp)
                 .clip(CircleShape)
                 .background(bgColor)
+                .border(1.dp, borderColor, CircleShape)
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center
         ) {

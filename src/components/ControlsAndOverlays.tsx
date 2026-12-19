@@ -39,12 +39,20 @@ export const SubtleSettingsButton: React.FC<SubtleSettingsButtonProps> = ({
           ? {
               backgroundColor: atmosphere.settingsBtnBg,
               color: atmosphere.settingsBtnColor,
+              borderColor: atmosphere.navBorder,
+              bottom: isLandscape
+                ? 'calc(env(safe-area-inset-bottom, 0px) + 16px)'
+                : 'calc(env(safe-area-inset-bottom, 0px) + 26px)',
             }
-          : undefined
+          : {
+              bottom: isLandscape
+                ? 'calc(env(safe-area-inset-bottom, 0px) + 16px)'
+                : 'calc(env(safe-area-inset-bottom, 0px) + 26px)',
+            }
       }
-      className={`fixed z-30 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 cursor-pointer active:scale-95 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-[#00ACC1] ${
-        atmosphere ? '' : 'bg-[#262626]/20 text-[#666666]'
-      } ${isLandscape ? 'bottom-3.5 right-4' : 'bottom-4 right-3.5'} ${
+      className={`fixed z-30 w-8 h-8 rounded-full border flex items-center justify-center backdrop-blur-sm transition-all duration-300 cursor-pointer active:scale-95 hover:opacity-95 focus-visible:outline-2 focus-visible:outline-[#00ACC1] ${
+        atmosphere ? '' : 'bg-[#3A3C42]/70 border-white/15 text-[#B5B8C2]'
+      } ${isLandscape ? 'right-4' : 'right-3.5'} ${
         visible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
       }`}
     >
@@ -82,12 +90,20 @@ export const SubtleReminderButton: React.FC<SubtleReminderButtonProps> = ({
           ? {
               backgroundColor: atmosphere.settingsBtnBg,
               color: atmosphere.settingsBtnColor,
+              borderColor: atmosphere.navBorder,
+              bottom: isLandscape
+                ? 'calc(env(safe-area-inset-bottom, 0px) + 16px)'
+                : 'calc(env(safe-area-inset-bottom, 0px) + 26px)',
             }
-          : undefined
+          : {
+              bottom: isLandscape
+                ? 'calc(env(safe-area-inset-bottom, 0px) + 16px)'
+                : 'calc(env(safe-area-inset-bottom, 0px) + 26px)',
+            }
       }
-      className={`fixed z-30 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 cursor-pointer active:scale-95 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-[#00ACC1] ${
-        atmosphere ? '' : 'bg-[#262626]/20 text-[#666666]'
-      } ${isLandscape ? 'bottom-3.5 right-[56px]' : 'bottom-4 right-[54px]'} ${
+      className={`fixed z-30 w-8 h-8 rounded-full border flex items-center justify-center backdrop-blur-sm transition-all duration-300 cursor-pointer active:scale-95 hover:opacity-95 focus-visible:outline-2 focus-visible:outline-[#00ACC1] ${
+        atmosphere ? '' : 'bg-[#3A3C42]/70 border-white/15 text-[#B5B8C2]'
+      } ${isLandscape ? 'right-[56px]' : 'right-[54px]'} ${
         visible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
       }`}
     >
@@ -218,12 +234,17 @@ export const ModeNavigationBar: React.FC<ModeNavigationBarProps> = ({
           ? {
               backgroundColor: atmosphere.navBg,
               borderColor: atmosphere.navBorder,
+              ...(isLandscape
+                ? { bottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }
+                : { top: 'calc(env(safe-area-inset-top, 0px) + 10px)' }),
             }
-          : undefined
+          : isLandscape
+            ? { bottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }
+            : { top: 'calc(env(safe-area-inset-top, 0px) + 10px)' }
       }
       className={`fixed left-1/2 -translate-x-1/2 z-30 flex items-center gap-1 p-[3px] rounded-full backdrop-blur-md border transition-opacity duration-200 ${
         atmosphere ? '' : 'bg-[#161616]/85 border-[#2B2B2B]'
-      } ${isLandscape ? 'bottom-2.5' : 'top-2.5'} ${
+      } ${
         visible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
       }`}
     >
@@ -292,11 +313,14 @@ export const BatteryStatusBadge: React.FC<BatteryStatusBadgeProps> = ({
     <div
       aria-label={`Battery ${levelPercent}%${isCharging ? ', charging' : ''}`}
       className={`fixed z-20 h-8 flex items-center gap-1.5 pointer-events-none select-none transition-opacity duration-300 ${
-        isLandscape ? 'bottom-3.5 left-5' : 'bottom-4 left-4'
+        isLandscape ? 'left-5' : 'left-4'
       }`}
       style={{
         color: accentColor,
-        opacity: isCharging || isLow ? 0.84 : 0.5,
+        opacity: isCharging || isLow ? 0.84 : 0.56,
+        bottom: isLandscape
+          ? 'calc(env(safe-area-inset-bottom, 0px) + 16px)'
+          : 'calc(env(safe-area-inset-bottom, 0px) + 26px)',
       }}
     >
       {isCharging ? (
@@ -320,7 +344,10 @@ export const GestureFeedbackHud: React.FC<{ state: GestureHudState }> = ({ state
   if (!state) return null;
 
   return (
-    <div className="fixed top-14 left-1/2 -translate-x-1/2 z-40 pointer-events-none select-none animate-popup-in">
+    <div
+      className="fixed left-1/2 -translate-x-1/2 z-40 pointer-events-none select-none animate-popup-in"
+      style={{ top: 'calc(env(safe-area-inset-top, 0px) + 56px)' }}
+    >
       <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-[#161618]/90 backdrop-blur-md border border-white/12 shadow-[0_10px_30px_rgba(0,0,0,0.65)]">
         {state.type === 'brightness' ? (
           <>

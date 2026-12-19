@@ -74,7 +74,7 @@ export const ClockScreen: React.FC<ClockScreenProps> = ({
             color: atmosphere.metaTextColor,
             fontSize: '22px',
             left: '28px',
-            top: '22px',
+            top: 'calc(env(safe-area-inset-top, 0px) + 22px)',
           }}
         >
           {amPmText}
@@ -89,7 +89,9 @@ export const ClockScreen: React.FC<ClockScreenProps> = ({
             color: atmosphere.metaTextColor,
             opacity: atmosphere.isLightCanvas ? 0.68 : 0.62,
             fontSize: '12px',
-            top: isLandscape ? '26px' : '54px',
+            top: isLandscape
+              ? 'calc(env(safe-area-inset-top, 0px) + 26px)'
+              : 'calc(env(safe-area-inset-top, 0px) + 54px)',
           }}
         >
           {dateText}
@@ -157,7 +159,7 @@ export const ClockScreen: React.FC<ClockScreenProps> = ({
       ) : (
         <div
           className={`flex flex-col items-center justify-center ${
-            settings.showSeconds ? 'pb-3' : ''
+            settings.showSeconds ? 'pb-6' : 'pb-2'
           }`}
           style={{ width: `${Math.round(portraitGroupWidth)}px` }}
         >
@@ -422,7 +424,10 @@ const TimerModeLayout: React.FC<TimerModeLayoutProps> = ({
         style={{ padding: `${padY}px ${padX}px` }}
       >
         {/* Top-Center Title & Status */}
-        <div className="absolute top-4 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 pointer-events-none">
+        <div
+          className="absolute left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 pointer-events-none"
+          style={{ top: 'calc(env(safe-area-inset-top, 0px) + 16px)' }}
+        >
           <span
             className="text-[15px] font-semibold tracking-[0.14em] leading-none"
             style={{ color: atmosphere.titleTextColor }}
@@ -517,7 +522,10 @@ const TimerModeLayout: React.FC<TimerModeLayoutProps> = ({
       style={{ padding: `${padY}px ${padX}px` }}
     >
       {/* Top Header */}
-      <div className="absolute top-14 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 pointer-events-none">
+      <div
+        className="absolute left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 pointer-events-none"
+        style={{ top: 'calc(env(safe-area-inset-top, 0px) + 56px)' }}
+      >
         <span
           className="text-[15px] font-semibold tracking-[0.14em] leading-none"
           style={{ color: atmosphere.titleTextColor }}
@@ -534,7 +542,7 @@ const TimerModeLayout: React.FC<TimerModeLayoutProps> = ({
 
       {/* Stacked Hours & Minutes dead-centered with tucked Seconds right below */}
       <div
-        className="flex flex-col items-center justify-center"
+        className="flex flex-col items-center justify-center pb-5"
         style={{ width: `${Math.round(groupWidth)}px` }}
       >
         <div
@@ -598,15 +606,19 @@ const TimerModeLayout: React.FC<TimerModeLayoutProps> = ({
       </div>
 
       {/* Bottom Action Buttons centered horizontally */}
-      <TimerActionButtons
-        isLandscape={false}
-        isRunning={isRunning}
-        onOpenSettings={onOpenSettings}
-        onStopReset={onReset}
-        onTogglePlayPause={onTogglePlayPause}
-        atmosphere={atmosphere}
-        className="absolute bottom-4 left-1/2 -translate-x-1/2"
-      />
+      <div
+        className="absolute left-1/2 -translate-x-1/2"
+        style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 26px)' }}
+      >
+        <TimerActionButtons
+          isLandscape={false}
+          isRunning={isRunning}
+          onOpenSettings={onOpenSettings}
+          onStopReset={onReset}
+          onTogglePlayPause={onTogglePlayPause}
+          atmosphere={atmosphere}
+        />
+      </div>
     </div>
   );
 };

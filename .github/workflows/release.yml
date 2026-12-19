@@ -1,0 +1,312 @@
+name: Release Flip Clock (Android, iOS & Windows)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version_tag:
+        description: 'Release version tag (e.g. v1.0.0). Leave empty to build artifacts only.'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: flipclock-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  resolve-version:
+    runs-on: ubuntu-latest
+    outputs:
+      app_version: ${{ steps.version.outputs.app_version }}
+      marketing_version: ${{ steps.version.outputs.marketing_version }}
+      semver: ${{ steps.version.outputs.semver }}
+      release_tag: ${{ steps.version.outputs.release_tag }}
+      has_explicit_tag: ${{ steps.version.outputs.has_explicit_tag }}
+      build_number: ${{ steps.version.outputs.build_number }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve version from tag
+        id: version
+        shell: bash
+        env:
+          INPUT_TAG: ${{ github.event.inputs.version_tag }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          RAW_TAG=""
+          HAS_EXPLICIT_TAG="false"
+
+          if [ -n "$INPUT_TAG" ]; then
+            RAW_TAG="$INPUT_TAG"
+            HAS_EXPLICIT_TAG="true"
+          elif [ "$REF_TYPE" = "tag" ]; then
+            RAW_TAG="$REF_NAME"
+            HAS_EXPLICIT_TAG="true"
+          else
+            RAW_TAG="$(git tag --list 'v*' --sort=-v:refname | head -n 1 || true)"
+          fi
+
+          CLEAN_VER="$RAW_TAG"
+          CLEAN_VER="${CLEAN_VER#android-}"
+          CLEAN_VER="${CLEAN_VER#apk-}"
+          CLEAN_VER="${CLEAN_VER#ios-}"
+          CLEAN_VER="${CLEAN_VER#ipa-}"
+          CLEAN_VER="${CLEAN_VER#windows-}"
+          CLEAN_VER="${CLEAN_VER#win-}"
+          CLEAN_VER="${CLEAN_VER#exe-}"
+          CLEAN_VER="${CLEAN_VER#v}"
+
+          if [ -z "$CLEAN_VER" ]; then
+            CLEAN_VER="1.0.0"
+          fi
+
+          MARKETING_VER="$CLEAN_VER"
+          if [[ ! "$MARKETING_VER" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
+            MARKETING_VER="1.0.0"
+          fi
+
+          SEMVER="$CLEAN_VER"
+          if [[ ! "$SEMVER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            SEMVER="1.0.0"
+          fi
+
+          if [ "$HAS_EXPLICIT_TAG" = "true" ]; then
+            case "$RAW_TAG" in
+              v*) RELEASE_TAG="$RAW_TAG" ;;
+              *) RELEASE_TAG="v$RAW_TAG" ;;
+            esac
+          else
+            RELEASE_TAG=""
+          fi
+
+          echo "app_version=$CLEAN_VER" >> "$GITHUB_OUTPUT"
+          echo "marketing_version=$MARKETING_VER" >> "$GITHUB_OUTPUT"
+          echo "semver=$SEMVER" >> "$GITHUB_OUTPUT"
+          echo "release_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          echo "has_explicit_tag=$HAS_EXPLICIT_TAG" >> "$GITHUB_OUTPUT"
+          echo "build_number=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          echo "Resolved Flip Clock version: $CLEAN_VER (release tag: ${RELEASE_TAG:-artifact-only})"
+
+  build-android:
+    needs: resolve-version
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Restore consistent debug signing keystore
+        shell: bash
+        run: |
+          if [ ! -f debug.keystore ]; then
+            test -f debug.keystore.base64
+            base64 -d debug.keystore.base64 > debug.keystore
+          fi
+          test -s debug.keystore
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build Android APK
+        run: gradle assembleDebug --no-daemon -PappVersionName="${{ needs.resolve-version.outputs.app_version }}"
+
+      - name: Prepare FlipClock.apk
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk FlipClock.apk
+          ls -lh FlipClock.apk
+
+      - name: Upload Android Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: flipclock-android
+          path: FlipClock.apk
+          if-no-files-found: error
+
+  build-ios:
+    needs: resolve-version
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Build Flip Clock Web Bundle for iOS
+        shell: bash
+        run: |
+          npm ci || npm install
+          VITE_APP_VERSION="${{ needs.resolve-version.outputs.app_version }}" npm run build
+          rm -rf ios/FlipClock/WebBundle
+          cp -R dist ios/FlipClock/WebBundle
+
+      - name: Generate Xcode Project with XcodeGen
+        shell: bash
+        run: |
+          brew install xcodegen
+          xcodegen generate --spec ios/project.yml --project ios
+
+      - name: Build Unsigned iOS App (.app)
+        shell: bash
+        run: |
+          xcodebuild \
+            -project ios/FlipClock.xcodeproj \
+            -scheme FlipClock \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath ios/build \
+            MARKETING_VERSION="${{ needs.resolve-version.outputs.marketing_version }}" \
+            CURRENT_PROJECT_VERSION="${{ needs.resolve-version.outputs.build_number }}" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            clean build
+
+      - name: Package FlipClock.ipa
+        shell: bash
+        run: |
+          APP_PATH="ios/build/Build/Products/Release-iphoneos/FlipClock.app"
+          test -d "$APP_PATH"
+          rm -rf Payload FlipClock.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/FlipClock.app
+          zip -qry FlipClock.ipa Payload
+          rm -rf Payload
+          ls -lh FlipClock.ipa
+
+      - name: Upload iOS Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: flipclock-ios
+          path: FlipClock.ipa
+          if-no-files-found: error
+
+  build-windows:
+    needs: resolve-version
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Build Offline Web Bundle
+        shell: bash
+        run: |
+          npm ci || npm install
+          VITE_APP_VERSION="${{ needs.resolve-version.outputs.app_version }}" npm run build
+          rm -rf windows/web
+          cp -R dist windows/web
+
+      - name: Build Portable FlipClock.exe
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          cd windows
+          npm version "${{ needs.resolve-version.outputs.semver }}" --no-git-tag-version --allow-same-version
+          npm install
+          npx --no-install electron-builder --win portable --x64 --publish never
+          test -f release/FlipClock.exe
+          cp release/FlipClock.exe ../FlipClock.exe
+          ls -lh ../FlipClock.exe
+
+      - name: Upload Windows Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: flipclock-windows
+          path: FlipClock.exe
+          if-no-files-found: error
+
+  publish-release:
+    needs: [resolve-version, build-android, build-ios, build-windows]
+    if: needs.resolve-version.outputs.has_explicit_tag == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Android APK
+        uses: actions/download-artifact@v4
+        with:
+          name: flipclock-android
+          path: release-assets
+
+      - name: Download Apple IPA
+        uses: actions/download-artifact@v4
+        with:
+          name: flipclock-ios
+          path: release-assets
+
+      - name: Download Windows EXE
+        uses: actions/download-artifact@v4
+        with:
+          name: flipclock-windows
+          path: release-assets
+
+      - name: Verify All Release Files
+        shell: bash
+        run: |
+          ls -lh release-assets
+          test -f release-assets/FlipClock.apk
+          test -f release-assets/FlipClock.ipa
+          test -f release-assets/FlipClock.exe
+
+      - name: Publish Combined GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.resolve-version.outputs.release_tag }}
+          name: Flip Clock v${{ needs.resolve-version.outputs.app_version }} ✨
+          body: |
+            Hey everyone! 👋 Welcome to **Flip Clock v${{ needs.resolve-version.outputs.app_version }}** — a clean, distraction-free OLED **Flip Clock**, **Pomodoro Timer**, and **Stopwatch** made to look awesome right on your desk. 🕰️🖤
+
+            All three builds (**Android**, **iPhone / iPad**, and **Windows PC**) are attached together right here! 🎉
+
+            ### ✨ What's New
+            - 🎨 **Fresh Custom App Icon** — The new Flip Clock icon is now everywhere: Android, iOS, Windows, Web, and the About page.
+            - 🧩 **6 Themed Resizable Widgets (Android)** — Pick any of our 6 matching themes (*Classic Paired, Classic Dark, Minimalist Light, Retro Vintage, Cyberpunk Neon, Forest Botanical*) and resize them freely right on your home screen.
+            - 👆 **Smooth Swipeable Settings** — Just swipe left or right to glide between **Theme**, **Clock**, **Sound & Display**, and **About** (tab buttons still work too!).
+            - 🌙 **Auto-Hiding Desk Controls** — Reminder and Settings buttons stay tucked away while your clock sits idle and fade right in when you tap the screen.
+            - 🎯 **Sleeker UI & Better Alignment** — Slimmer top mode switcher bar (no more overlapping the date!), matching compact circular buttons lined up neatly on one row, and smoother Reminder scrolling.
+            - 🏷️ **Auto-Synced Version** — The About screen always shows the exact version from this release tag.
+
+            ### 📦 Downloads
+            - 🤖 **Android** — `FlipClock.apk` *(tap to install on your phone or tablet)*
+            - 🍎 **Apple (iPhone / iPad)** — `FlipClock.ipa` *(sideload via AltStore, SideStore, Sideloadly, or TrollStore)*
+            - 💻 **Windows PC** — `FlipClock.exe` *(portable & 100% offline — just double-click and run!)*
+
+            Thanks for using Flip Clock — hope it keeps your desk looking sharp and your focus sessions flowing! 🚀☕
+          files: |
+            release-assets/FlipClock.apk
+            release-assets/FlipClock.ipa
+            release-assets/FlipClock.exe
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          prerelease: false
+          make_latest: true

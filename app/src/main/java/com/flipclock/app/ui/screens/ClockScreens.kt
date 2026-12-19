@@ -6,11 +6,13 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -78,6 +80,8 @@ fun ClockScreen(
                 letterSpacing = 1.2.sp,
                 modifier = Modifier
                     .align(Alignment.TopStart)
+                    .statusBarsPadding()
+                    .displayCutoutPadding()
                     .padding(start = 8.dp, top = 10.dp)
             )
         }
@@ -91,6 +95,8 @@ fun ClockScreen(
                 letterSpacing = 2.sp,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .displayCutoutPadding()
                     .padding(top = if (isLandscape) 14.dp else 28.dp)
             )
         }
@@ -212,7 +218,7 @@ fun ClockScreen(
             Column(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .padding(bottom = if (settings.showSeconds) 12.dp else 0.dp)
+                    .padding(bottom = if (settings.showSeconds) 22.dp else 8.dp)
                     .width(groupWidth),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -423,6 +429,8 @@ private fun TimerModeLayout(
             Column(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .displayCutoutPadding()
                     .padding(top = 2.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -522,6 +530,8 @@ private fun TimerModeLayout(
             Column(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .displayCutoutPadding()
                     .padding(top = 26.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -551,6 +561,7 @@ private fun TimerModeLayout(
             Column(
                 modifier = Modifier
                     .align(Alignment.Center)
+                    .padding(bottom = 18.dp)
                     .width(groupWidth),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -626,7 +637,7 @@ private fun TimerModeLayout(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = 14.dp)
+                .padding(bottom = 26.dp)
         )
     }
     }

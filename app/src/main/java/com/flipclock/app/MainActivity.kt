@@ -28,9 +28,11 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
@@ -637,7 +639,7 @@ private fun FlipClockRoot(
                 .navigationBarsPadding()
                 .padding(
                     start = if (isLandscape) 20.dp else 16.dp,
-                    bottom = if (isLandscape) 12.dp else 14.dp
+                    bottom = if (isLandscape) 16.dp else 26.dp
                 )
         )
 
@@ -647,7 +649,7 @@ private fun FlipClockRoot(
                 .align(Alignment.BottomEnd)
                 .navigationBarsPadding()
                 .padding(
-                    bottom = if (isLandscape) 12.dp else 14.dp,
+                    bottom = if (isLandscape) 16.dp else 26.dp,
                     end = if (isLandscape) 16.dp else 14.dp
                 ),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -661,7 +663,8 @@ private fun FlipClockRoot(
                     showReminderSheet = true
                 },
                 bgColor = Color(atmosphere.settingsBtnBgArgb),
-                iconColor = Color(atmosphere.settingsBtnColorArgb)
+                iconColor = Color(atmosphere.settingsBtnColorArgb),
+                borderColor = Color(atmosphere.navBorderArgb)
             )
             SubtleSettingsButton(
                 visible = settings.showFloatingColorButton && showCornerControls,
@@ -670,7 +673,8 @@ private fun FlipClockRoot(
                     showSettingsSheet = true
                 },
                 bgColor = Color(atmosphere.settingsBtnBgArgb),
-                iconColor = Color(atmosphere.settingsBtnColorArgb)
+                iconColor = Color(atmosphere.settingsBtnColorArgb),
+                borderColor = Color(atmosphere.navBorderArgb)
             )
         }
 
@@ -687,9 +691,18 @@ private fun FlipClockRoot(
             },
             modifier = Modifier
                 .align(if (isLandscape) Alignment.BottomCenter else Alignment.TopCenter)
-                .padding(
-                    top = if (isLandscape) 0.dp else 10.dp,
-                    bottom = if (isLandscape) 10.dp else 0.dp
+                .then(
+                    if (isLandscape) {
+                        Modifier
+                            .navigationBarsPadding()
+                            .displayCutoutPadding()
+                            .padding(bottom = 12.dp)
+                    } else {
+                        Modifier
+                            .statusBarsPadding()
+                            .displayCutoutPadding()
+                            .padding(top = 10.dp)
+                    }
                 )
         )
 
@@ -697,6 +710,8 @@ private fun FlipClockRoot(
             state = gestureHudState,
             modifier = Modifier
                 .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .displayCutoutPadding()
                 .padding(top = 56.dp)
         )
 

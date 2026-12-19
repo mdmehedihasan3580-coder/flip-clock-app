@@ -131,7 +131,7 @@ export const ReminderSheet: React.FC<ReminderSheetProps> = ({
           </div>
 
           {/* Body */}
-          <div className="px-5 pb-5 overflow-y-auto flip-scroll flex-1 flex flex-col gap-4">
+          <div className="px-5 pb-5 overflow-y-auto apple-scroll flex-1 min-h-0 flex flex-col gap-4">
             {/* Top Mode Segmented Switch */}
             <div className="grid grid-cols-2 p-1 rounded-[14px] bg-[#222225] border border-white/8 shrink-0">
               <button
