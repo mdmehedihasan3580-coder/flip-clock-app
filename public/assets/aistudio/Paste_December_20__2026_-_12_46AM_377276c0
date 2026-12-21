@@ -1,0 +1,726 @@
+name: Release All Platforms (Android, iOS & Windows)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      edition:
+        description: 'Edition to build'
+        required: true
+        default: 'both'
+        type: choice
+        options:
+          - both
+          - personal
+          - full
+      platform:
+        description: 'Platforms to build'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - android
+          - ios
+          - windows
+      release_tag:
+        description: 'Optional release tag (e.g. v1.0.1). Leave blank to build artifacts only.'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-all-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Prepare Release & Notes
+    runs-on: ubuntu-latest
+    outputs:
+      editions: ${{ steps.meta.outputs.editions }}
+      build_android: ${{ steps.meta.outputs.build_android }}
+      build_ios: ${{ steps.meta.outputs.build_ios }}
+      build_windows: ${{ steps.meta.outputs.build_windows }}
+      release_tag: ${{ steps.meta.outputs.release_tag }}
+      should_publish: ${{ steps.meta.outputs.should_publish }}
+      app_version: ${{ steps.meta.outputs.app_version }}
+      semver: ${{ steps.meta.outputs.semver }}
+      version_code: ${{ steps.meta.outputs.version_code }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve build matrix, version & release notes
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_EDITION: ${{ inputs.edition || 'both' }}
+          INPUT_PLATFORM: ${{ inputs.platform || 'all' }}
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag || '' }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const out = process.env.GITHUB_OUTPUT;
+            const eventName = process.env.EVENT_NAME;
+            const isTagPush = process.env.GITHUB_REF?.startsWith("refs/tags/");
+            const releaseTag = isTagPush
+              ? (process.env.REF_NAME || "").trim()
+              : (process.env.INPUT_RELEASE_TAG || "").trim();
+            const shouldPublish = releaseTag.length > 0 ? "true" : "false";
+
+            const cleaned = releaseTag.replace(/^(android-|ios-|pc-|win-)/i, "").replace(/^v/i, "");
+            const match = cleaned.match(/(\d+)(?:\.(\d+))?(?:\.(\d+))?/);
+            const major = match ? Number(match[1]) : 1;
+            const minor = match && match[2] !== undefined ? Number(match[2]) : 0;
+            const patch = match && match[3] !== undefined ? Number(match[3]) : 0;
+            const semver = `${major}.${minor}.${patch}`;
+            const appVersion = releaseTag ? `v${cleaned || semver}` : `v${semver}`;
+            const codeFromVer = major * 10000 + minor * 100 + patch;
+            const versionCode = Math.max(1, codeFromVer || Number(process.env.RUN_NUMBER || 1));
+
+            const choice = process.env.INPUT_EDITION || "both";
+            let editions = ["personal", "full"];
+            if (eventName === "workflow_dispatch") {
+              if (choice === "personal") editions = ["personal"];
+              else if (choice === "full") editions = ["full"];
+            }
+
+            const plat = eventName === "workflow_dispatch" ? (process.env.INPUT_PLATFORM || "all") : "all";
+            const buildAndroid = plat === "all" || plat === "android";
+            const buildIos = plat === "all" || plat === "ios";
+            const buildWindows = plat === "all" || plat === "windows";
+
+            const templatePath = ".github/release-notes-template.md";
+            if (fs.existsSync(templatePath)) {
+              let notes = fs.readFileSync(templatePath, "utf8");
+              notes = notes
+                .replaceAll("{{VERSION}}", appVersion)
+                .replaceAll("{{TAG}}", releaseTag || appVersion);
+              fs.writeFileSync("release-notes.md", notes, "utf8");
+            } else {
+              fs.writeFileSync("release-notes.md", `## 🎉 HishabKhata ${appVersion}\n\nAll platform builds attached below!\n`, "utf8");
+            }
+
+            const lines = [
+              `editions=${JSON.stringify(editions)}`,
+              `build_android=${buildAndroid}`,
+              `build_ios=${buildIos}`,
+              `build_windows=${buildWindows}`,
+              `release_tag=${releaseTag}`,
+              `should_publish=${shouldPublish}`,
+              `app_version=${appVersion}`,
+              `semver=${semver}`,
+              `version_code=${versionCode}`,
+            ];
+            fs.appendFileSync(out, lines.join("\n") + "\n");
+          '
+
+      - name: Ensure GitHub Release exists with description
+        if: steps.meta.outputs.should_publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ steps.meta.outputs.release_tag }}
+          APP_VERSION: ${{ steps.meta.outputs.app_version }}
+        run: |
+          if ! gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release create "$TAG_NAME" \
+              --title "HishabKhata $APP_VERSION" \
+              --notes-file release-notes.md
+          else
+            EXISTING_BODY="$(gh release view "$TAG_NAME" --json body --jq '.body // ""' 2>/dev/null || true)"
+            if [ -z "$(printf '%s' "$EXISTING_BODY" | tr -d '[:space:]')" ]; then
+              gh release edit "$TAG_NAME" \
+                --title "HishabKhata $APP_VERSION" \
+                --notes-file release-notes.md
+            fi
+          fi
+
+  build-android:
+    name: Android APK (${{ matrix.edition }})
+    needs: prepare
+    if: needs.prepare.outputs.build_android == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: ${{ fromJson(needs.prepare.outputs.editions) }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install dependencies & Capacitor Android
+        run: |
+          npm install --no-audit --no-fund
+          npm install --no-save @capacitor/android@^9.2.0
+
+      - name: Build web assets (${{ matrix.edition }})
+        env:
+          VITE_APP_EDITION: ${{ matrix.edition }}
+          VITE_APP_VERSION: ${{ needs.prepare.outputs.app_version }}
+        run: npm run build:${{ matrix.edition }}
+
+      - name: Add & sync Capacitor Android project
+        env:
+          VITE_APP_EDITION: ${{ matrix.edition }}
+        run: |
+          rm -rf android
+          npx cap add android
+          npx cap sync android
+
+      - name: Apply HishabKhata Android app icon & version
+        env:
+          SEMVER: ${{ needs.prepare.outputs.semver }}
+          VERSION_CODE: ${{ needs.prepare.outputs.version_code }}
+        run: |
+          if ! command -v convert >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y imagemagick
+          fi
+
+          declare -A LAUNCHER_SIZES=( [mdpi]=48 [hdpi]=72 [xhdpi]=96 [xxhdpi]=144 [xxxhdpi]=192 )
+          declare -A FOREGROUND_SIZES=( [mdpi]=108 [hdpi]=162 [xhdpi]=216 [xxhdpi]=324 [xxxhdpi]=432 )
+
+          LAUNCHER_SRC="build-assets/app-icon-1024.png"
+          if [ ! -f "$LAUNCHER_SRC" ] && [ -f "public/icon.svg" ]; then
+            LAUNCHER_SRC="public/icon.svg"
+          fi
+          ROUND_SRC="desktop/resources/icon.png"
+          if [ ! -f "$ROUND_SRC" ]; then
+            ROUND_SRC="$LAUNCHER_SRC"
+          fi
+          FG_SRC="build-assets/app-icon-foreground-1024.png"
+          if [ ! -f "$FG_SRC" ]; then
+            FG_SRC="$LAUNCHER_SRC"
+          fi
+
+          if [ -f "$LAUNCHER_SRC" ]; then
+            for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+              lsz="${LAUNCHER_SIZES[$density]}"
+              fsz="${FOREGROUND_SIZES[$density]}"
+              dir="android/app/src/main/res/mipmap-$density"
+              mkdir -p "$dir"
+              convert -background none "$LAUNCHER_SRC" -resize "${lsz}x${lsz}" -depth 8 "PNG32:$dir/ic_launcher.png"
+              convert -background none "$ROUND_SRC" -resize "${lsz}x${lsz}" -depth 8 "PNG32:$dir/ic_launcher_round.png"
+              convert -background none "$FG_SRC" -resize "${fsz}x${fsz}" -depth 8 "PNG32:$dir/ic_launcher_foreground.png"
+            done
+          else
+            echo "::warning::No Android icon source found; keeping default Capacitor icon."
+          fi
+
+          mkdir -p android/app/src/main/res/values
+          cat > android/app/src/main/res/values/ic_launcher_background.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#14171F</color>
+          </resources>
+          EOF
+
+          node -e '
+            const fs = require("fs");
+            const p = "android/app/build.gradle";
+            let txt = fs.readFileSync(p, "utf8");
+            txt = txt.replace(/versionCode\s+\d+/, `versionCode ${process.env.VERSION_CODE}`);
+            txt = txt.replace(/versionName\s+"[^"]+"/, `versionName "${process.env.SEMVER}"`);
+            fs.writeFileSync(p, txt);
+          '
+
+      - name: Configure Firebase Google Sign-In & Release Signing
+        env:
+          GOOGLE_SERVICES_B64: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON_BASE64 }}
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          printf '\next.rgcfaIncludeGoogle = true\n' >> android/variables.gradle
+          if [ -n "$GOOGLE_SERVICES_B64" ]; then
+            printf '%s' "$GOOGLE_SERVICES_B64" | tr -d '\r\n' | base64 -d > android/app/google-services.json
+            EXPECTED_PKG="com.hishabkhata.app"
+            if [ "${{ matrix.edition }}" = "personal" ]; then
+              EXPECTED_PKG="com.hishabkhata.personal"
+            fi
+            if ! grep -q "\"$EXPECTED_PKG\"" android/app/google-services.json; then
+              echo "::warning::google-services.json is missing $EXPECTED_PKG; falling back to firebase-applet-config.json strings.xml"
+              rm -f android/app/google-services.json
+            fi
+          fi
+          if [ ! -f android/app/google-services.json ]; then
+            node -e '
+              const fs = require("fs");
+              if (!fs.existsSync("firebase-applet-config.json")) {
+                console.log("::warning::firebase-applet-config.json not found; skipping strings.xml injection.");
+                process.exit(0);
+              }
+              const cfg = JSON.parse(fs.readFileSync("firebase-applet-config.json", "utf8"));
+              const path = "android/app/src/main/res/values/strings.xml";
+              if (!fs.existsSync(path)) process.exit(0);
+              let xml = fs.readFileSync(path, "utf8");
+              const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+              const entries = [
+                ["default_web_client_id", cfg.oAuthClientId],
+                ["google_api_key", cfg.apiKey],
+                ["google_app_id", cfg.appId],
+                ["google_storage_bucket", cfg.storageBucket],
+                ["gcm_defaultSenderId", cfg.messagingSenderId],
+                ["project_id", cfg.projectId],
+              ];
+              const insert = entries
+                .filter(([k, v]) => v && !xml.includes(`name="${k}"`))
+                .map(([k, v]) => `    <string name="${k}" translatable="false">${esc(v)}</string>`)
+                .join("\n");
+              if (insert) {
+                xml = xml.replace("</resources>", `${insert}\n</resources>`);
+                fs.writeFileSync(path, xml);
+              }
+            '
+          fi
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ]; then
+            printf '%s' "$KEYSTORE_B64" | tr -d '\r\n' | base64 -d > android/app/hishabkhata-release.p12
+            keytool -list -v -keystore android/app/hishabkhata-release.p12 -storetype PKCS12 -storepass "$ANDROID_KEYSTORE_PASSWORD" | grep -E "Alias name|SHA1:|SHA256:" || true
+            printf '%s\n' \
+              "android {" \
+              "    signingConfigs {" \
+              "        release {" \
+              "            storeFile file('hishabkhata-release.p12')" \
+              "            storeType 'PKCS12'" \
+              "            storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')" \
+              "            keyAlias System.getenv('ANDROID_KEY_ALIAS')" \
+              "            keyPassword (System.getenv('ANDROID_KEY_PASSWORD') ?: System.getenv('ANDROID_KEYSTORE_PASSWORD'))" \
+              "        }" \
+              "    }" \
+              "    buildTypes {" \
+              "        release {" \
+              "            signingConfig signingConfigs.release" \
+              "        }" \
+              "    }" \
+              "}" > android/signing.gradle
+            printf "\napply from: '../signing.gradle'\n" >> android/app/build.gradle
+          fi
+
+      - name: Build Android APK
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          if [ -f signing.gradle ]; then
+            ./gradlew assembleRelease --no-daemon
+          else
+            ./gradlew assembleDebug --no-daemon
+          fi
+
+      - name: Prepare downloadable APK
+        run: |
+          mkdir -p release-artifacts
+          if [ -f android/app/build/outputs/apk/release/app-release.apk ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk release-artifacts/hishabkhata-${{ matrix.edition }}-android.apk
+          else
+            cp android/app/build/outputs/apk/debug/app-debug.apk release-artifacts/hishabkhata-${{ matrix.edition }}-android.apk
+          fi
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hishabkhata-${{ matrix.edition }}-android-apk
+          path: release-artifacts/hishabkhata-${{ matrix.edition }}-android.apk
+          retention-days: 30
+
+  build-ios:
+    name: iOS IPA (${{ matrix.edition }})
+    needs: prepare
+    if: needs.prepare.outputs.build_ios == 'true'
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: ${{ fromJson(needs.prepare.outputs.editions) }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies & Capacitor iOS
+        run: |
+          npm install --no-audit --no-fund
+          npm install --no-save @capacitor/ios@^9.2.0
+
+      - name: Build web assets (${{ matrix.edition }})
+        env:
+          VITE_APP_EDITION: ${{ matrix.edition }}
+          VITE_APP_VERSION: ${{ needs.prepare.outputs.app_version }}
+        run: npm run build:${{ matrix.edition }}
+
+      - name: Add & sync Capacitor iOS project
+        env:
+          VITE_APP_EDITION: ${{ matrix.edition }}
+        run: |
+          rm -rf ios
+          npx cap add ios
+          npx cap sync ios
+
+      - name: Apply HishabKhata iOS AppIcon, Info.plist & optional GoogleService-Info.plist
+        env:
+          IOS_PLIST_B64: ${{ secrets.IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
+          EDITION: ${{ matrix.edition }}
+        run: |
+          IOS_ICON_SRC="build-assets/app-icon-ios-1024.png"
+          if [ ! -f "$IOS_ICON_SRC" ]; then
+            IOS_ICON_SRC="build-assets/app-icon-1024.png"
+          fi
+          ICON_SET_DIR="ios/App/App/Assets.xcassets/AppIcon.appiconset"
+          mkdir -p "$ICON_SET_DIR"
+          ICON_FILE="$(node -e '
+            const fs = require("fs");
+            const p = "ios/App/App/Assets.xcassets/AppIcon.appiconset/Contents.json";
+            try {
+              const c = JSON.parse(fs.readFileSync(p, "utf8"));
+              const img = (c.images || []).find(i => i.size === "1024x1024" || i.idiom === "ios-marketing");
+              console.log((img && img.filename) || "AppIcon-512@2x.png");
+            } catch {
+              console.log("AppIcon-512@2x.png");
+            }
+          ')"
+          if [ -f "$IOS_ICON_SRC" ]; then
+            cp "$IOS_ICON_SRC" "$ICON_SET_DIR/$ICON_FILE"
+          else
+            echo "::warning::No iOS icon source found ($IOS_ICON_SRC); keeping default Capacitor icon."
+          fi
+
+          if [ -n "$IOS_PLIST_B64" ]; then
+            printf '%s' "$IOS_PLIST_B64" | tr -d '\r\n' | base64 -d > ios/App/App/GoogleService-Info.plist
+          fi
+
+          python3 - <<'PY'
+          import os, plistlib
+          from pathlib import Path
+
+          info_path = Path("ios/App/App/Info.plist")
+          if info_path.exists():
+              with info_path.open("rb") as f:
+                  info = plistlib.load(f)
+
+              info["NSFaceIDUsageDescription"] = "Unlock HishabKhata with Face ID"
+              info["CFBundleDisplayName"] = (
+                  "HishabKhata Personal" if os.environ.get("EDITION") == "personal" else "HishabKhata"
+              )
+
+              gs_path = Path("ios/App/App/GoogleService-Info.plist")
+              if gs_path.exists():
+                  with gs_path.open("rb") as gf:
+                      gs = plistlib.load(gf)
+                  rev_id = gs.get("REVERSED_CLIENT_ID")
+                  if rev_id:
+                      url_types = info.setdefault("CFBundleURLTypes", [])
+                      schemes = []
+                      for entry in url_types:
+                          schemes.extend(entry.get("CFBundleURLSchemes", []))
+                      if rev_id not in schemes:
+                          url_types.append({
+                              "CFBundleTypeRole": "Editor",
+                              "CFBundleURLSchemes": [rev_id],
+                          })
+
+              with info_path.open("wb") as f:
+                  plistlib.dump(info, f)
+
+          # Register GoogleService-Info.plist in project.pbxproj so Xcode bundles it into App.app
+          gs_path = Path("ios/App/App/GoogleService-Info.plist")
+          pbx_path = Path("ios/App/App.xcodeproj/project.pbxproj")
+          if gs_path.exists() and pbx_path.exists():
+              pbx = pbx_path.read_text(encoding="utf-8")
+              if "GoogleService-Info.plist" not in pbx:
+                  build_id = "A1B2C3D4E5F6000000000001"
+                  file_id = "A1B2C3D4E5F6000000000002"
+                  pbx = pbx.replace(
+                      "/* Begin PBXBuildFile section */\n",
+                      f"/* Begin PBXBuildFile section */\n\t\t{build_id} /* GoogleService-Info.plist in Resources */ = {{isa = PBXBuildFile; fileRef = {file_id} /* GoogleService-Info.plist */; }};\n",
+                      1,
+                  )
+                  pbx = pbx.replace(
+                      "/* Begin PBXFileReference section */\n",
+                      f"/* Begin PBXFileReference section */\n\t\t{file_id} /* GoogleService-Info.plist */ = {{isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = \"GoogleService-Info.plist\"; sourceTree = \"<group>\"; }};\n",
+                      1,
+                  )
+                  pbx = pbx.replace(
+                      "504EC3131FED79650016851F /* Info.plist */,",
+                      f"504EC3131FED79650016851F /* Info.plist */,\n\t\t\t\t{file_id} /* GoogleService-Info.plist */,",
+                      1,
+                  )
+                  pbx = pbx.replace(
+                      "504EC30F1FED79650016851F /* Assets.xcassets in Resources */,",
+                      f"504EC30F1FED79650016851F /* Assets.xcassets in Resources */,\n\t\t\t\t{build_id} /* GoogleService-Info.plist in Resources */,",
+                      1,
+                  )
+                  pbx_path.write_text(pbx, encoding="utf-8")
+          PY
+
+      - name: Build unsigned iOS archive & IPA
+        env:
+          SEMVER: ${{ needs.prepare.outputs.semver }}
+          VERSION_CODE: ${{ needs.prepare.outputs.version_code }}
+        run: |
+          LATEST_XCODE=$(ls -d /Applications/Xcode_26*.app /Applications/Xcode_17*.app /Applications/Xcode_16.[3-9]*.app /Applications/Xcode.app 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$LATEST_XCODE" ] && [ -d "$LATEST_XCODE/Contents/Developer" ]; then
+            sudo xcode-select -s "$LATEST_XCODE/Contents/Developer" || true
+          fi
+          xcodebuild -version || true
+          if [ -d "ios/App/App.xcworkspace" ]; then
+            XCODE_TARGET="-workspace ios/App/App.xcworkspace"
+          else
+            XCODE_TARGET="-project ios/App/App.xcodeproj"
+          fi
+          xcodebuild \
+            $XCODE_TARGET \
+            -scheme App \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -sdk iphoneos \
+            -archivePath ios/App/build/App.xcarchive \
+            -skipPackagePluginValidation \
+            MARKETING_VERSION="$SEMVER" \
+            CURRENT_PROJECT_VERSION="$VERSION_CODE" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            archive
+          rm -rf ios_ipa_tmp
+          mkdir -p ios_ipa_tmp/Payload release-artifacts
+          if [ ! -d "ios/App/build/App.xcarchive/Products/Applications/App.app" ]; then
+            echo "::error::Missing App.app in archive output."
+            exit 1
+          fi
+          cp -r ios/App/build/App.xcarchive/Products/Applications/App.app ios_ipa_tmp/Payload/
+          cd ios_ipa_tmp && zip -r ../release-artifacts/hishabkhata-${{ matrix.edition }}-ios.ipa Payload
+
+      - name: Upload iOS IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hishabkhata-${{ matrix.edition }}-ios-ipa
+          path: release-artifacts/hishabkhata-${{ matrix.edition }}-ios.ipa
+          retention-days: 30
+
+  build-windows:
+    name: Windows EXE (${{ matrix.edition }})
+    needs: prepare
+    if: needs.prepare.outputs.build_windows == 'true'
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: ${{ fromJson(needs.prepare.outputs.editions) }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install web dependencies
+        shell: bash
+        run: npm install --no-audit --no-fund
+
+      - name: Build web bundle (${{ matrix.edition }})
+        shell: bash
+        env:
+          VITE_APP_EDITION: ${{ matrix.edition }}
+          VITE_APP_VERSION: ${{ needs.prepare.outputs.app_version }}
+        run: npm run build:${{ matrix.edition }}
+
+      - name: Prepare desktop Electron workspace
+        shell: bash
+        env:
+          EDITION: ${{ matrix.edition }}
+          SEMVER: ${{ needs.prepare.outputs.semver }}
+        run: |
+          mkdir -p desktop/resources
+          if [ ! -f desktop/resources/icon.png ] || [ ! -f desktop/resources/icon.ico ]; then
+            echo "Generating desktop/resources icons automatically..."
+            powershell.exe -NoProfile -Command '
+              Add-Type -AssemblyName System.Drawing
+              $resDir = Join-Path (Get-Location) "desktop/resources"
+              New-Item -ItemType Directory -Force -Path $resDir | Out-Null
+              $pngPath = Join-Path $resDir "icon.png"
+              $icoPath = Join-Path $resDir "icon.ico"
+              $srcPath = Join-Path (Get-Location) "build-assets/app-icon-1024.png"
+              $bmp = New-Object System.Drawing.Bitmap(256, 256, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+              $g = [System.Drawing.Graphics]::FromImage($bmp)
+              $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+              $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+              $g.Clear([System.Drawing.Color]::Transparent)
+              $path = New-Object System.Drawing.Drawing2D.GraphicsPath
+              $r = 48
+              $path.AddArc(0, 0, $r*2, $r*2, 180, 90)
+              $path.AddArc(256-$r*2, 0, $r*2, $r*2, 270, 90)
+              $path.AddArc(256-$r*2, 256-$r*2, $r*2, $r*2, 0, 90)
+              $path.AddArc(0, 256-$r*2, $r*2, $r*2, 90, 90)
+              $path.CloseFigure()
+              $g.SetClip($path)
+              if (Test-Path $srcPath) {
+                $src = [System.Drawing.Image]::FromFile($srcPath)
+                $g.DrawImage($src, 0, 0, 256, 256)
+                $src.Dispose()
+              } else {
+                $g.Clear([System.Drawing.Color]::FromArgb(255, 20, 23, 31))
+                $b1 = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 59, 130, 246))
+                $b2 = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 30, 41, 59))
+                $g.FillRectangle($b1, 70, 74, 116, 62)
+                $g.FillRectangle($b2, 54, 102, 148, 94)
+                $b1.Dispose(); $b2.Dispose()
+              }
+              $g.Dispose(); $path.Dispose()
+              $bmp.Save($pngPath, [System.Drawing.Imaging.ImageFormat]::Png)
+              $bmp.Dispose()
+              $pngBytes = [System.IO.File]::ReadAllBytes($pngPath)
+              $ms = New-Object System.IO.MemoryStream
+              $bw = New-Object System.IO.BinaryWriter($ms)
+              $bw.Write([uint16]0)
+              $bw.Write([uint16]1)
+              $bw.Write([uint16]1)
+              $bw.Write([byte]0)
+              $bw.Write([byte]0)
+              $bw.Write([byte]0)
+              $bw.Write([byte]0)
+              $bw.Write([uint16]1)
+              $bw.Write([uint16]32)
+              $bw.Write([uint32]$pngBytes.Length)
+              $bw.Write([uint32]22)
+              $bw.Write($pngBytes)
+              $bw.Flush()
+              [System.IO.File]::WriteAllBytes($icoPath, $ms.ToArray())
+              $bw.Dispose(); $ms.Dispose()
+            '
+          fi
+          rm -rf desktop/web desktop/dist-electron
+          mkdir -p desktop/web
+          cp -r dist/* desktop/web/
+          node -e '
+            const fs = require("fs");
+            const isPersonal = process.env.EDITION === "personal";
+            const pkgPath = "desktop/package.json";
+            const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
+            pkg.name = isPersonal ? "hishabkhata-personal" : "hishabkhata-full";
+            pkg.version = process.env.SEMVER;
+            pkg.build.appId = isPersonal ? "com.hishabkhata.personal" : "com.hishabkhata.app";
+            pkg.build.productName = isPersonal ? "HishabKhata Personal" : "HishabKhata";
+            fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + "\n");
+          '
+
+      - name: Install Electron builder dependencies
+        working-directory: desktop
+        shell: bash
+        run: npm install --no-audit --no-fund
+
+      - name: Build Windows Portable & Setup EXE (${{ matrix.edition }})
+        working-directory: desktop
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run pack:win
+
+      - name: Collect Windows EXE artifacts
+        shell: bash
+        run: |
+          mkdir -p release-artifacts
+          cp desktop/dist-electron/hishabkhata-${{ matrix.edition }}-portable-x64.exe release-artifacts/
+          cp desktop/dist-electron/hishabkhata-${{ matrix.edition }}-setup-x64.exe release-artifacts/
+          ls -lh release-artifacts/
+
+      - name: Upload Windows EXE artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: hishabkhata-${{ matrix.edition }}-windows-exe
+          path: release-artifacts/*.exe
+          retention-days: 30
+
+  publish-release:
+    name: Publish All Assets to Single GitHub Release
+    needs: [prepare, build-android, build-ios, build-windows]
+    if: always() && needs.prepare.outputs.should_publish == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all built artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: downloaded-artifacts
+          merge-multiple: true
+
+      - name: Upload all files to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ needs.prepare.outputs.release_tag }}
+          ANDROID_RESULT: ${{ needs.build-android.result }}
+          IOS_RESULT: ${{ needs.build-ios.result }}
+          WINDOWS_RESULT: ${{ needs.build-windows.result }}
+        run: |
+          shopt -s nullglob
+          FILES=(downloaded-artifacts/*.apk downloaded-artifacts/*.ipa downloaded-artifacts/*.exe)
+          if [ "${#FILES[@]}" -eq 0 ]; then
+            echo "::error::No release artifacts were built."
+            exit 1
+          fi
+
+          {
+            echo "### 🎉 Release \`$TAG_NAME\` Assets"
+            echo ""
+            echo "| File | Size |"
+            echo "| --- | --- |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          for FILE in "${FILES[@]}"; do
+            BASE="$(basename "$FILE")"
+            SIZE="$(du -h "$FILE" | cut -f1)"
+            echo "Uploading $BASE ($SIZE)..."
+            for attempt in 1 2 3 4 5; do
+              if gh release upload "$TAG_NAME" "$FILE" --clobber; then
+                echo "| \`$BASE\` | $SIZE |" >> "$GITHUB_STEP_SUMMARY"
+                break
+              fi
+              if [ "$attempt" -eq 5 ]; then
+                echo "::error::Failed to upload $BASE"
+                exit 1
+              fi
+              sleep 3
+            done
+          done
+
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Android job: \`$ANDROID_RESULT\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- iOS job: \`$IOS_RESULT\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Windows job: \`$WINDOWS_RESULT\`" >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$ANDROID_RESULT" = "failure" ] || [ "$IOS_RESULT" = "failure" ] || [ "$WINDOWS_RESULT" = "failure" ]; then
+            echo "::warning::One or more platform builds failed. Successful assets were still uploaded to $TAG_NAME."
+            exit 1
+          fi

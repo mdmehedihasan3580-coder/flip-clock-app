@@ -169,6 +169,10 @@ private fun FlipClockRoot(
         }
     }
 
+    LaunchedEffect(Unit) {
+        FlipClockWidgetProvider.publishDynamicPreviews(context)
+    }
+
     DisposableEffect(Unit) {
         onDispose { AlertHelper.stopAmbientFocusSound() }
     }

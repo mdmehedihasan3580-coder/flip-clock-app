@@ -41,6 +41,12 @@ enum class FlipSound(val label: String) {
     PAPER_BRUSH("Paper Brush")
 }
 
+enum class FlipMotionMode(val label: String, val subtitle: String) {
+    OFF("Off", "Instant digit change"),
+    DIGIT("Digit", "Only the number flips"),
+    CARD("Card", "Full top plate flips like a real clock")
+}
+
 enum class ClockFont(val label: String) {
     CLASSIC_ITALIC("Flip Italic"),
     SWISS_TALL("Swiss Tall"),
@@ -365,6 +371,7 @@ data class ClockSettings(
     val backgroundColorArgb: Long = 0xFF000000,
     val showCardBacking: Boolean = true,
     val flipAnimationEnabled: Boolean = true,
+    val flipMotionMode: FlipMotionMode = FlipMotionMode.CARD,
     val flipSoundEnabled: Boolean = true,
     val flipSound: FlipSound = FlipSound.CLASSIC_LEAF,
     val ambientFocusSoundEnabled: Boolean = true,
@@ -437,6 +444,16 @@ class SettingsRepository(context: Context) {
             FlipSound.valueOf(flipSoundName ?: FlipSound.CLASSIC_LEAF.name)
         }.getOrDefault(FlipSound.CLASSIC_LEAF)
 
+        val flipMotionName = prefs.getString("flip_motion_mode", null)
+        val legacyFlipEnabled = prefs.getBoolean("flip_animation", true)
+        val flipMotionMode = when {
+            !flipMotionName.isNullOrBlank() -> runCatching {
+                FlipMotionMode.valueOf(flipMotionName)
+            }.getOrDefault(FlipMotionMode.CARD)
+            !legacyFlipEnabled -> FlipMotionMode.OFF
+            else -> FlipMotionMode.CARD
+        }
+
         return ClockSettings(
             clockTheme = theme,
             cardStyle = cardStyle,
@@ -444,7 +461,8 @@ class SettingsRepository(context: Context) {
             digitColorArgb = prefs.getLong("digit_color", theme.defaultDigitColorArgb),
             backgroundColorArgb = prefs.getLong("bg_color", theme.defaultBackgroundColorArgb),
             showCardBacking = prefs.getBoolean("show_card_backing", theme.defaultCardBacking),
-            flipAnimationEnabled = prefs.getBoolean("flip_animation", true),
+            flipAnimationEnabled = flipMotionMode != FlipMotionMode.OFF,
+            flipMotionMode = flipMotionMode,
             flipSoundEnabled = prefs.getBoolean("flip_sound", true),
             flipSound = flipSound,
             ambientFocusSoundEnabled = prefs.getBoolean("ambient_focus_sound", true),
@@ -481,7 +499,8 @@ class SettingsRepository(context: Context) {
             .putLong("digit_color", settings.digitColorArgb)
             .putLong("bg_color", settings.backgroundColorArgb)
             .putBoolean("show_card_backing", settings.showCardBacking)
-            .putBoolean("flip_animation", settings.flipAnimationEnabled)
+            .putBoolean("flip_animation", settings.flipMotionMode != FlipMotionMode.OFF)
+            .putString("flip_motion_mode", settings.flipMotionMode.name)
             .putBoolean("flip_sound", settings.flipSoundEnabled)
             .putString("flip_sound_type", settings.flipSound.name)
             .putBoolean("ambient_focus_sound", settings.ambientFocusSoundEnabled)

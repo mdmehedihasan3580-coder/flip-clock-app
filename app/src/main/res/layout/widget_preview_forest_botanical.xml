@@ -5,10 +5,10 @@
     android:background="@drawable/widget_bg_forest_botanical"
     android:gravity="center"
     android:orientation="vertical"
-    android:paddingLeft="12dp"
-    android:paddingTop="8dp"
-    android:paddingRight="12dp"
-    android:paddingBottom="8dp">
+    android:paddingStart="14dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="14dp"
+    android:paddingBottom="10dp">
 
     <LinearLayout
         android:layout_width="wrap_content"
@@ -17,35 +17,33 @@
         android:orientation="horizontal">
 
         <FrameLayout
-            android:layout_width="76dp"
+            android:layout_width="80dp"
             android:layout_height="76dp"
             android:background="@drawable/widget_card_bg_forest_botanical">
 
-            <TextClock
+            <TextView
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:fontFamily="sans-serif-condensed"
-                android:format12Hour="hh"
-                android:format24Hour="hh"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="#EDE7D5"
+                android:text="10"
+                android:textColor="#F1EBD9"
                 android:textSize="44dp"
                 android:textStyle="bold" />
 
-            <TextClock
+            <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="top|start"
                 android:layout_marginStart="6dp"
                 android:layout_marginTop="5dp"
-                android:format12Hour="a"
-                android:format24Hour="a"
                 android:includeFontPadding="false"
+                android:text="AM"
                 android:textAllCaps="true"
-                android:textColor="#BCC8B8"
-                android:textSize="10dp"
+                android:textColor="#C2CEBD"
+                android:textSize="9dp"
                 android:textStyle="bold" />
 
             <ImageView
@@ -54,15 +52,15 @@
                 android:layout_gravity="center_vertical"
                 android:layout_marginStart="1dp"
                 android:layout_marginEnd="1dp"
-                android:background="#AA1E2A20"
+                android:background="#C7141E16"
                 android:contentDescription="@null" />
         </FrameLayout>
 
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_marginEnd="8dp"
+            android:layout_marginStart="9dp"
+            android:layout_marginEnd="9dp"
             android:gravity="center"
             android:orientation="vertical">
 
@@ -81,20 +79,19 @@
         </LinearLayout>
 
         <FrameLayout
-            android:layout_width="76dp"
+            android:layout_width="80dp"
             android:layout_height="76dp"
             android:background="@drawable/widget_card_bg_forest_botanical">
 
-            <TextClock
+            <TextView
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:fontFamily="sans-serif-condensed"
-                android:format12Hour="mm"
-                android:format24Hour="mm"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="#EDE7D5"
+                android:text="08"
+                android:textColor="#F1EBD9"
                 android:textSize="44dp"
                 android:textStyle="bold" />
 
@@ -104,23 +101,22 @@
                 android:layout_gravity="center_vertical"
                 android:layout_marginStart="1dp"
                 android:layout_marginEnd="1dp"
-                android:background="#AA1E2A20"
+                android:background="#C7141E16"
                 android:contentDescription="@null" />
         </FrameLayout>
     </LinearLayout>
 
-    <TextClock
+    <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="7dp"
-        android:format12Hour="EEE · MMM dd"
-        android:format24Hour="EEE · MMM dd"
+        android:layout_marginTop="8dp"
         android:includeFontPadding="false"
-        android:letterSpacing="0.12"
+        android:letterSpacing="0.14"
         android:maxLines="1"
+        android:text="MON · DEC 21"
         android:textAllCaps="true"
         android:textColor="#1F2C21"
-        android:textSize="11dp"
+        android:textSize="10.5dp"
         android:textStyle="bold" />
 
 </LinearLayout>

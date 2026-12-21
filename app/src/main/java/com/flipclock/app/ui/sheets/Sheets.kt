@@ -107,6 +107,7 @@ import com.flipclock.app.model.ClockFont
 import com.flipclock.app.model.ClockSettings
 import com.flipclock.app.model.ClockTheme
 import com.flipclock.app.model.FlipCardStyle
+import com.flipclock.app.model.FlipMotionMode
 import com.flipclock.app.model.FlipSound
 import com.flipclock.app.model.GITHUB_PROFILE_URL
 import com.flipclock.app.model.OrientationMode
@@ -1040,12 +1041,63 @@ fun SettingsSheet(
                                 onCheckedChange = { onUpdateSettings(settings.copy(showCardBacking = it)) }
                             )
                             InsetDivider()
-                            SettingSwitchRow(
-                                title = "3D Flip Motion",
-                                subtitle = "Animate leaf flip",
-                                checked = settings.flipAnimationEnabled,
-                                onCheckedChange = { onUpdateSettings(settings.copy(flipAnimationEnabled = it)) }
-                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                                    Text(
+                                        text = "3D Flip Motion",
+                                        fontSize = 13.5.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = Color.White
+                                    )
+                                    Text(
+                                        text = settings.flipMotionMode.subtitle,
+                                        fontSize = 11.sp,
+                                        color = Color(0xFF8E8E93)
+                                    )
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(Color(0x0FFFFFFF))
+                                        .border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(12.dp))
+                                        .padding(3.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    FlipMotionMode.entries.forEach { mode ->
+                                        val selected = settings.flipMotionMode == mode
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(9.dp))
+                                                .background(if (selected) Color(0xFF00ACC1) else Color.Transparent)
+                                                .clickable {
+                                                    onUpdateSettings(
+                                                        settings.copy(
+                                                            flipMotionMode = mode,
+                                                            flipAnimationEnabled = mode != FlipMotionMode.OFF
+                                                        )
+                                                    )
+                                                }
+                                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = mode.label,
+                                                fontSize = 11.5.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = if (selected) Color(0xFF061316) else Color(0xFFAEAEB2),
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
 

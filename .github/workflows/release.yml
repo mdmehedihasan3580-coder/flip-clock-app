@@ -299,11 +299,12 @@ jobs:
             All three builds (**Android**, **iPhone / iPad**, and **Windows PC**) are attached together right here! 🎉
 
             ### ✨ What's New
+            - 🃏 **Realistic Full-Card 3D Flip Animation** — Choose between **Off**, **Digit**, and **Card** in Settings! The new **Card** mode smoothly flips the whole split-flap plate with gravity motion, soft rebound, angle-matched lighting, and synced flip sound.
+            - 🧩 **Upgraded Resizable Home Screen Widgets (Android)** — All 6 themed widgets now show crisp `10:08` previews in the widget picker & Add-to-Home prompt (no more app-logo fallback!), feature richer split-flap shading, and resize smoothly from compact `2×1` on small phones up to large tablet grids.
+            - 📱 **Mobile Safe-Area & Button Clarity** — The top mode switcher bar now clears the status bar, notch, and camera cutout properly, with sharper contrast and lifted bottom controls for comfortable one-hand use.
             - 🎨 **Fresh Custom App Icon** — The new Flip Clock icon is now everywhere: Android, iOS, Windows, Web, and the About page.
-            - 🧩 **6 Themed Resizable Widgets (Android)** — Pick any of our 6 matching themes (*Classic Paired, Classic Dark, Minimalist Light, Retro Vintage, Cyberpunk Neon, Forest Botanical*) and resize them freely right on your home screen.
-            - 👆 **Smooth Swipeable Settings** — Just swipe left or right to glide between **Theme**, **Clock**, **Sound & Display**, and **About** (tab buttons still work too!).
-            - 🌙 **Auto-Hiding Desk Controls** — Reminder and Settings buttons stay tucked away while your clock sits idle and fade right in when you tap the screen.
-            - 🎯 **Sleeker UI & Better Alignment** — Slimmer top mode switcher bar (no more overlapping the date!), matching compact circular buttons lined up neatly on one row, and smoother Reminder scrolling.
+            - 👆 **Smooth Swipeable Settings** — Swipe left or right to glide between **Theme**, **Clock**, **Sound & Display**, and **About** (tab buttons still work too!).
+            - 🌙 **Auto-Hiding Desk Controls** — Reminder and Settings buttons stay tucked away while idle and fade right in when you tap the screen.
             - 🏷️ **Auto-Synced Version** — The About screen always shows the exact version from this release tag.
 
             ### 📦 Downloads
@@ -319,4 +320,4 @@ jobs:
           overwrite_files: true
           fail_on_unmatched_files: true
           prerelease: false
-          make_latest: true
+          make_latest: "true"

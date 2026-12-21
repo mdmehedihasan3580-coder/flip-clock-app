@@ -6,22 +6,25 @@
     android:background="@drawable/widget_bg"
     android:gravity="center"
     android:orientation="vertical"
-    android:paddingLeft="12dp"
+    android:paddingStart="10dp"
     android:paddingTop="8dp"
-    android:paddingRight="12dp"
+    android:paddingEnd="10dp"
     android:paddingBottom="8dp">
 
     <LinearLayout
         android:id="@+id/widget_cards_row"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:gravity="center"
         android:orientation="horizontal">
 
+        <!-- Hour Flip Card -->
         <FrameLayout
             android:id="@+id/widget_card_hour"
-            android:layout_width="76dp"
-            android:layout_height="76dp"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
             android:background="@drawable/widget_card_bg">
 
             <TextClock
@@ -34,8 +37,8 @@
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="#E8E8EC"
-                android:textSize="44dp"
+                android:textColor="#F1F1F5"
+                android:textSize="48dp"
                 android:textStyle="bold" />
 
             <TextClock
@@ -43,13 +46,14 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="top|start"
-                android:layout_marginStart="6dp"
+                android:layout_marginStart="7dp"
                 android:layout_marginTop="5dp"
                 android:format12Hour="a"
                 android:format24Hour="a"
                 android:includeFontPadding="false"
+                android:maxLines="1"
                 android:textAllCaps="true"
-                android:textColor="#8E8E93"
+                android:textColor="#9A9AA4"
                 android:textSize="10dp"
                 android:textStyle="bold" />
 
@@ -60,16 +64,17 @@
                 android:layout_gravity="center_vertical"
                 android:layout_marginStart="1dp"
                 android:layout_marginEnd="1dp"
-                android:background="#CC000000"
+                android:background="#E0000000"
                 android:contentDescription="@null" />
         </FrameLayout>
 
+        <!-- Center Colon Dots -->
         <LinearLayout
             android:id="@+id/widget_colon"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_marginEnd="8dp"
+            android:layout_marginStart="7dp"
+            android:layout_marginEnd="7dp"
             android:gravity="center"
             android:orientation="vertical">
 
@@ -89,10 +94,12 @@
                 android:src="@drawable/widget_dot" />
         </LinearLayout>
 
+        <!-- Minute Flip Card -->
         <FrameLayout
             android:id="@+id/widget_card_minute"
-            android:layout_width="76dp"
-            android:layout_height="76dp"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
             android:background="@drawable/widget_card_bg">
 
             <TextClock
@@ -105,8 +112,8 @@
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="#E8E8EC"
-                android:textSize="44dp"
+                android:textColor="#F1F1F5"
+                android:textSize="48dp"
                 android:textStyle="bold" />
 
             <ImageView
@@ -116,11 +123,12 @@
                 android:layout_gravity="center_vertical"
                 android:layout_marginStart="1dp"
                 android:layout_marginEnd="1dp"
-                android:background="#CC000000"
+                android:background="#E0000000"
                 android:contentDescription="@null" />
         </FrameLayout>
     </LinearLayout>
 
+    <!-- Date, Weekday & Month Row -->
     <TextClock
         android:id="@+id/widget_date"
         android:layout_width="wrap_content"
@@ -129,10 +137,10 @@
         android:format12Hour="EEE · MMM dd"
         android:format24Hour="EEE · MMM dd"
         android:includeFontPadding="false"
-        android:letterSpacing="0.12"
+        android:letterSpacing="0.14"
         android:maxLines="1"
         android:textAllCaps="true"
-        android:textColor="#A0A0A8"
+        android:textColor="#A8A8B2"
         android:textSize="11dp"
         android:textStyle="bold" />
 

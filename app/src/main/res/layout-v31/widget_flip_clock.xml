@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:paddingStart="12dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="8dp">
+
+    <LinearLayout
+        android:id="@+id/widget_cards_row"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <!-- Hour Flip Card -->
+        <FrameLayout
+            android:id="@+id/widget_card_hour"
+            android:layout_width="96dp"
+            android:layout_height="92dp"
+            android:background="@drawable/widget_card_bg">
+
+            <TextClock
+                android:id="@+id/widget_hour"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:fontFamily="sans-serif-condensed"
+                android:format12Hour="hh"
+                android:format24Hour="hh"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="#F1F1F5"
+                android:textSize="54dp"
+                android:textStyle="bold" />
+
+            <TextClock
+                android:id="@+id/widget_ampm"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|start"
+                android:layout_marginStart="7dp"
+                android:layout_marginTop="5dp"
+                android:format12Hour="a"
+                android:format24Hour="a"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textAllCaps="true"
+                android:textColor="#9A9AA4"
+                android:textSize="10dp"
+                android:textStyle="bold" />
+
+            <ImageView
+                android:id="@+id/widget_seam_hour"
+                android:layout_width="match_parent"
+                android:layout_height="1.5dp"
+                android:layout_gravity="center_vertical"
+                android:layout_marginStart="1dp"
+                android:layout_marginEnd="1dp"
+                android:background="#E0000000"
+                android:contentDescription="@null" />
+        </FrameLayout>
+
+        <!-- Center Colon Dots -->
+        <LinearLayout
+            android:id="@+id/widget_colon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="9dp"
+            android:layout_marginEnd="9dp"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:id="@+id/widget_dot_top"
+                android:layout_width="7dp"
+                android:layout_height="7dp"
+                android:layout_marginBottom="10dp"
+                android:contentDescription="@null"
+                android:src="@drawable/widget_dot" />
+
+            <ImageView
+                android:id="@+id/widget_dot_bottom"
+                android:layout_width="7dp"
+                android:layout_height="7dp"
+                android:contentDescription="@null"
+                android:src="@drawable/widget_dot" />
+        </LinearLayout>
+
+        <!-- Minute Flip Card -->
+        <FrameLayout
+            android:id="@+id/widget_card_minute"
+            android:layout_width="96dp"
+            android:layout_height="92dp"
+            android:background="@drawable/widget_card_bg">
+
+            <TextClock
+                android:id="@+id/widget_minute"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:fontFamily="sans-serif-condensed"
+                android:format12Hour="mm"
+                android:format24Hour="mm"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="#F1F1F5"
+                android:textSize="54dp"
+                android:textStyle="bold" />
+
+            <ImageView
+                android:id="@+id/widget_seam_minute"
+                android:layout_width="match_parent"
+                android:layout_height="1.5dp"
+                android:layout_gravity="center_vertical"
+                android:layout_marginStart="1dp"
+                android:layout_marginEnd="1dp"
+                android:background="#E0000000"
+                android:contentDescription="@null" />
+        </FrameLayout>
+    </LinearLayout>
+
+    <!-- Date, Weekday & Month Row -->
+    <TextClock
+        android:id="@+id/widget_date"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:format12Hour="EEE · MMM dd"
+        android:format24Hour="EEE · MMM dd"
+        android:includeFontPadding="false"
+        android:letterSpacing="0.14"
+        android:maxLines="1"
+        android:textAllCaps="true"
+        android:textColor="#A8A8B2"
+        android:textSize="12dp"
+        android:textStyle="bold" />
+
+</LinearLayout>

@@ -41,8 +41,10 @@ import {
   ClockTheme,
   DIGIT_COLOR_PRESETS,
   FLIP_CARD_STYLES,
+  FLIP_MOTION_MODES,
   FLIP_SOUNDS,
   FlipCardStyle,
+  FlipMotionMode,
   FlipSound,
   GITHUB_PROFILE_URL,
   ORIENTATION_MODES,
@@ -997,14 +999,48 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               }
             />
             <InsetDivider />
-            <SettingSwitchRow
-              title="3D Flip Motion"
-              subtitle="Animate leaf flip"
-              checked={settings.flipAnimationEnabled}
-              onChange={(checked) =>
-                onUpdateSettings({ ...settings, flipAnimationEnabled: checked })
-              }
-            />
+            <div className="px-3.5 py-2.5 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[13.5px] font-medium text-white leading-tight">
+                  3D Flip Motion
+                </p>
+                <p className="text-[11px] text-[#8E8E93] mt-0.5 leading-tight">
+                  {FLIP_MOTION_MODES.find((m) => m.id === settings.flipMotionMode)?.subtitle ??
+                    'Full top plate flips like a real clock'}
+                </p>
+              </div>
+              <div
+                className="flex items-center p-[3px] rounded-xl bg-white/[0.06] border border-white/[0.08] shrink-0"
+                role="radiogroup"
+                aria-label="3D Flip Motion"
+              >
+                {FLIP_MOTION_MODES.map((mode) => {
+                  const selected = settings.flipMotionMode === mode.id;
+                  return (
+                    <button
+                      key={mode.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() =>
+                        onUpdateSettings({
+                          ...settings,
+                          flipMotionMode: mode.id,
+                          flipAnimationEnabled: mode.id !== FlipMotionMode.OFF,
+                        })
+                      }
+                      className={`px-2.5 py-1 rounded-[9px] text-[11.5px] font-semibold transition-all duration-150 cursor-pointer whitespace-nowrap ${
+                        selected
+                          ? 'bg-[#00ACC1] text-[#061316] shadow-[0_1px_6px_rgba(0,172,193,0.45)]'
+                          : 'text-[#AEAEB2] hover:text-white'
+                      }`}
+                    >
+                      {mode.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </InsetGroupCard>
         </>
         );

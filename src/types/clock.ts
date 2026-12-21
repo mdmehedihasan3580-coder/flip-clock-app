@@ -69,6 +69,18 @@ export const FLIP_SOUNDS: { id: FlipSound; label: string }[] = [
   { id: FlipSound.PAPER_BRUSH, label: 'Paper Brush' },
 ];
 
+export enum FlipMotionMode {
+  OFF = 'OFF',
+  DIGIT = 'DIGIT',
+  CARD = 'CARD',
+}
+
+export const FLIP_MOTION_MODES: { id: FlipMotionMode; label: string; subtitle: string }[] = [
+  { id: FlipMotionMode.OFF, label: 'Off', subtitle: 'Instant digit change' },
+  { id: FlipMotionMode.DIGIT, label: 'Digit', subtitle: 'Only the number flips' },
+  { id: FlipMotionMode.CARD, label: 'Card', subtitle: 'Full top plate flips like a real clock' },
+];
+
 export enum ClockFont {
   CLASSIC_ITALIC = 'CLASSIC_ITALIC',
   SWISS_TALL = 'SWISS_TALL',
@@ -583,6 +595,7 @@ export interface ClockSettings {
   backgroundColorHex: string;
   showCardBacking: boolean;
   flipAnimationEnabled: boolean;
+  flipMotionMode: FlipMotionMode;
   flipSoundEnabled: boolean;
   flipSound: FlipSound;
   ambientFocusSoundEnabled: boolean;
@@ -618,6 +631,7 @@ export const DEFAULT_CLOCK_SETTINGS: ClockSettings = {
   backgroundColorHex: '#000000',
   showCardBacking: true,
   flipAnimationEnabled: true,
+  flipMotionMode: FlipMotionMode.CARD,
   flipSoundEnabled: true,
   flipSound: FlipSound.CLASSIC_LEAF,
   ambientFocusSoundEnabled: true,
@@ -714,6 +728,13 @@ export function loadClockSettings(): ClockSettings {
       flipAnimationEnabled: Boolean(
         parsed.flipAnimationEnabled ?? DEFAULT_CLOCK_SETTINGS.flipAnimationEnabled
       ),
+      flipMotionMode:
+        parsed.flipMotionMode &&
+        Object.values(FlipMotionMode).includes(parsed.flipMotionMode)
+          ? parsed.flipMotionMode
+          : parsed.flipAnimationEnabled === false
+            ? FlipMotionMode.OFF
+            : FlipMotionMode.CARD,
       flipSoundEnabled: Boolean(
         parsed.flipSoundEnabled ?? DEFAULT_CLOCK_SETTINGS.flipSoundEnabled
       ),

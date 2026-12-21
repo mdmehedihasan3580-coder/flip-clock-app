@@ -1,5 +1,5 @@
 import React from 'react';
-import { ClockSettings, ClockThemeAtmosphere, PomodoroPhase } from '../types/clock';
+import { ClockSettings, ClockThemeAtmosphere, FlipMotionMode, PomodoroPhase } from '../types/clock';
 import { FlipColonDots, FlipDigitPair } from './FlipDigits';
 import { TimerActionButtons } from './ControlsAndOverlays';
 import { playFlipSound } from '../utils/alertHelper';
@@ -109,7 +109,8 @@ export const ClockScreen: React.FC<ClockScreenProps> = ({
             digitColor={settings.digitColorHex}
             backgroundColor={atmosphere.splitSeamColor}
             showCardBacking={settings.showCardBacking}
-            animateFlip={settings.flipAnimationEnabled}
+            animateFlip={settings.flipMotionMode !== FlipMotionMode.OFF}
+            flipMotionMode={settings.flipMotionMode}
             cardWidth={cardSize}
             cardHeight={cardSize}
             fontSize={fontSize}
@@ -125,7 +126,8 @@ export const ClockScreen: React.FC<ClockScreenProps> = ({
             digitColor={settings.digitColorHex}
             backgroundColor={atmosphere.splitSeamColor}
             showCardBacking={settings.showCardBacking}
-            animateFlip={settings.flipAnimationEnabled}
+            animateFlip={settings.flipMotionMode !== FlipMotionMode.OFF}
+            flipMotionMode={settings.flipMotionMode}
             cardWidth={cardSize}
             cardHeight={cardSize}
             fontSize={fontSize}
@@ -143,7 +145,8 @@ export const ClockScreen: React.FC<ClockScreenProps> = ({
                 digitColor={settings.digitColorHex}
                 backgroundColor={atmosphere.splitSeamColor}
                 showCardBacking={settings.showCardBacking}
-                animateFlip={settings.flipAnimationEnabled}
+                animateFlip={settings.flipMotionMode !== FlipMotionMode.OFF}
+            flipMotionMode={settings.flipMotionMode}
                 cardWidth={cardSize}
                 cardHeight={cardSize}
                 fontSize={fontSize}
@@ -183,7 +186,8 @@ export const ClockScreen: React.FC<ClockScreenProps> = ({
               digitColor={settings.digitColorHex}
               backgroundColor={atmosphere.splitSeamColor}
               showCardBacking={settings.showCardBacking}
-              animateFlip={settings.flipAnimationEnabled}
+              animateFlip={settings.flipMotionMode !== FlipMotionMode.OFF}
+            flipMotionMode={settings.flipMotionMode}
               cardWidth={portraitCardSize}
               cardHeight={portraitCardSize}
               fontSize={fontSize}
@@ -203,7 +207,8 @@ export const ClockScreen: React.FC<ClockScreenProps> = ({
               digitColor={settings.digitColorHex}
               backgroundColor={atmosphere.splitSeamColor}
               showCardBacking={settings.showCardBacking}
-              animateFlip={settings.flipAnimationEnabled}
+              animateFlip={settings.flipMotionMode !== FlipMotionMode.OFF}
+            flipMotionMode={settings.flipMotionMode}
               cardWidth={portraitCardSize}
               cardHeight={portraitCardSize}
               fontSize={fontSize}
@@ -221,7 +226,8 @@ export const ClockScreen: React.FC<ClockScreenProps> = ({
                 digitColor={settings.digitColorHex}
                 backgroundColor={atmosphere.splitSeamColor}
                 showCardBacking={settings.showCardBacking}
-                animateFlip={settings.flipAnimationEnabled}
+                animateFlip={settings.flipMotionMode !== FlipMotionMode.OFF}
+            flipMotionMode={settings.flipMotionMode}
                 cardWidth={portraitSecSize}
                 cardHeight={portraitSecSize}
                 fontSize={Math.round(portraitSecSize * 0.72)}
@@ -452,7 +458,8 @@ const TimerModeLayout: React.FC<TimerModeLayoutProps> = ({
             digitColor={settings.digitColorHex}
             backgroundColor={atmosphere.splitSeamColor}
             showCardBacking={settings.showCardBacking}
-            animateFlip={settings.flipAnimationEnabled}
+            animateFlip={settings.flipMotionMode !== FlipMotionMode.OFF}
+            flipMotionMode={settings.flipMotionMode}
             cardWidth={cardSize}
             cardHeight={cardSize}
             fontSize={fontSize}
@@ -468,7 +475,8 @@ const TimerModeLayout: React.FC<TimerModeLayoutProps> = ({
             digitColor={settings.digitColorHex}
             backgroundColor={atmosphere.splitSeamColor}
             showCardBacking={settings.showCardBacking}
-            animateFlip={settings.flipAnimationEnabled}
+            animateFlip={settings.flipMotionMode !== FlipMotionMode.OFF}
+            flipMotionMode={settings.flipMotionMode}
             cardWidth={cardSize}
             cardHeight={cardSize}
             fontSize={fontSize}
@@ -484,7 +492,8 @@ const TimerModeLayout: React.FC<TimerModeLayoutProps> = ({
             digitColor={settings.digitColorHex}
             backgroundColor={atmosphere.splitSeamColor}
             showCardBacking={settings.showCardBacking}
-            animateFlip={settings.flipAnimationEnabled}
+            animateFlip={settings.flipMotionMode !== FlipMotionMode.OFF}
+            flipMotionMode={settings.flipMotionMode}
             cardWidth={cardSize}
             cardHeight={cardSize}
             fontSize={fontSize}
@@ -554,7 +563,8 @@ const TimerModeLayout: React.FC<TimerModeLayoutProps> = ({
             digitColor={settings.digitColorHex}
             backgroundColor={atmosphere.splitSeamColor}
             showCardBacking={settings.showCardBacking}
-            animateFlip={settings.flipAnimationEnabled}
+            animateFlip={settings.flipMotionMode !== FlipMotionMode.OFF}
+            flipMotionMode={settings.flipMotionMode}
             cardWidth={cardSize}
             cardHeight={cardSize}
             fontSize={fontSize}
@@ -574,7 +584,8 @@ const TimerModeLayout: React.FC<TimerModeLayoutProps> = ({
             digitColor={settings.digitColorHex}
             backgroundColor={atmosphere.splitSeamColor}
             showCardBacking={settings.showCardBacking}
-            animateFlip={settings.flipAnimationEnabled}
+            animateFlip={settings.flipMotionMode !== FlipMotionMode.OFF}
+            flipMotionMode={settings.flipMotionMode}
             cardWidth={cardSize}
             cardHeight={cardSize}
             fontSize={fontSize}
@@ -592,7 +603,8 @@ const TimerModeLayout: React.FC<TimerModeLayoutProps> = ({
             digitColor={settings.digitColorHex}
             backgroundColor={atmosphere.splitSeamColor}
             showCardBacking={settings.showCardBacking}
-            animateFlip={settings.flipAnimationEnabled}
+            animateFlip={settings.flipMotionMode !== FlipMotionMode.OFF}
+            flipMotionMode={settings.flipMotionMode}
             cardWidth={secSize}
             cardHeight={secSize}
             fontSize={Math.round(secSize * 0.72)}

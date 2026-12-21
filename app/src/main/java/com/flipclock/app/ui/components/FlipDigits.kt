@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -44,10 +45,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.pow
+import kotlin.math.sin
 import com.flipclock.app.model.ClockFont
 import com.flipclock.app.model.ClockTheme
 import com.flipclock.app.model.ClockThemeAtmosphere
 import com.flipclock.app.model.FlipCardStyle
+import com.flipclock.app.model.FlipMotionMode
 import com.flipclock.app.model.resolveEffectiveCardStyle
 
 private val CondensedBoldTypeface: Typeface by lazy {
@@ -333,12 +339,14 @@ fun FlipDigitPair(
     cardStyle: FlipCardStyle? = null,
     digitFont: ClockFont = clockTheme.defaultFont,
     splitThickness: Dp = 4.dp,
+    flipMotionMode: FlipMotionMode? = null,
     onFlip: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val visuals = remember(clockTheme, cardStyle, digitFont, showCardBacking) {
         resolveThemeVisuals(clockTheme, cardStyle, digitFont, showCardBacking)
     }
+    val resolvedMotionMode = flipMotionMode ?: if (animateFlip) FlipMotionMode.CARD else FlipMotionMode.OFF
     val effectiveDigitColor = ensureReadableCardDigitColor(
         digitColor = digitColor,
         showCardBacking = showCardBacking,
@@ -351,8 +359,9 @@ fun FlipDigitPair(
             text = value,
             digitColor = effectiveDigitColor,
             backgroundColor = backgroundColor,
+            showCardBacking = showCardBacking,
             visuals = visuals,
-            animateFlip = animateFlip,
+            motionMode = resolvedMotionMode,
             width = cardWidth,
             height = cardHeight,
             fontSize = fontSize,
@@ -376,8 +385,9 @@ fun FlipDigitPair(
                         text = ch.toString(),
                         digitColor = effectiveDigitColor,
                         backgroundColor = backgroundColor,
+                        showCardBacking = showCardBacking,
                         visuals = visuals,
-                        animateFlip = animateFlip,
+                        motionMode = resolvedMotionMode,
                         width = singleWidth,
                         height = cardHeight,
                         fontSize = fontSize,
@@ -396,8 +406,9 @@ private fun FlipCardContent(
     text: String,
     digitColor: Color,
     backgroundColor: Color,
+    showCardBacking: Boolean,
     visuals: ThemeCardVisuals,
-    animateFlip: Boolean,
+    motionMode: FlipMotionMode,
     width: Dp,
     height: Dp,
     fontSize: TextUnit,
@@ -409,11 +420,14 @@ private fun FlipCardContent(
     var previousText by remember { mutableStateOf(text) }
     var currentText by remember { mutableStateOf(text) }
     var flipProgress by remember { mutableFloatStateOf(1f) }
-    val currentAnimateFlip by rememberUpdatedState(animateFlip)
+    val isAnimated = motionMode != FlipMotionMode.OFF
+    val isCardMode = motionMode == FlipMotionMode.CARD
+    val currentIsAnimated by rememberUpdatedState(isAnimated)
+    val currentIsCardMode by rememberUpdatedState(isCardMode)
     val currentOnFlip by rememberUpdatedState(onFlip)
 
-    LaunchedEffect(currentAnimateFlip) {
-        if (!currentAnimateFlip && flipProgress < 1f) {
+    LaunchedEffect(currentIsAnimated) {
+        if (!currentIsAnimated && flipProgress < 1f) {
             flipProgress = 1f
             previousText = currentText
         }
@@ -423,9 +437,11 @@ private fun FlipCardContent(
         if (text != currentText) {
             previousText = currentText
             currentText = text
-            if (currentAnimateFlip) {
+            if (currentIsAnimated) {
                 flipProgress = 0f
-                val durationNanos = 420_000_000f
+                val durationNanos = if (currentIsCardMode) 620_000_000f else 410_000_000f
+                val soundTriggerProgress = if (currentIsCardMode) 0.83f else 0.90f
+                var soundFired = false
                 var startNanos = -1L
                 try {
                     while (true) {
@@ -435,15 +451,21 @@ private fun FlipCardContent(
                             }
                             val p = ((frameNanos - startNanos).toFloat() / durationNanos).coerceIn(0f, 1f)
                             flipProgress = p
+                            if (!soundFired && p >= soundTriggerProgress) {
+                                soundFired = true
+                                currentOnFlip?.invoke()
+                            }
                             p >= 1f
                         }
-                        if (done || !currentAnimateFlip) break
+                        if (done || !currentIsAnimated) break
                     }
                 } finally {
                     flipProgress = 1f
                     previousText = currentText
                 }
-                currentOnFlip?.invoke()
+                if (!soundFired) {
+                    currentOnFlip?.invoke()
+                }
             } else {
                 flipProgress = 1f
                 previousText = currentText
@@ -453,6 +475,233 @@ private fun FlipCardContent(
     }
 
     val progress = flipProgress.coerceIn(0f, 1f)
+
+    // Mode 3: Full realistic mechanical split-flap card plate
+    if (isCardMode) {
+        val halfHeight = ((height - splitThickness) / 2f).coerceAtLeast(1.dp)
+        val innerCorner = (height * 0.012f).coerceIn(1.dp, 3.dp)
+        val hasPlate = showCardBacking && visuals.topCardColor != Color.Transparent
+        val topPlateColor = if (hasPlate) visuals.topCardColor else Color.Transparent
+        val bottomPlateColor = if (hasPlate) visuals.bottomCardColor else Color.Transparent
+        val flapTopColor = if (hasPlate) visuals.topCardColor else backgroundColor
+        val flapBottomColor = if (hasPlate) visuals.bottomCardColor else backgroundColor
+        val topShape = RoundedCornerShape(
+            topStart = cornerRadius,
+            topEnd = cornerRadius,
+            bottomStart = innerCorner,
+            bottomEnd = innerCorner
+        )
+        val bottomShape = RoundedCornerShape(
+            topStart = innerCorner,
+            topEnd = innerCorner,
+            bottomStart = cornerRadius,
+            bottomEnd = cornerRadius
+        )
+        val topLipColor = if (visuals.isLightSurface) Color(0x1F000000) else Color(0x6B000000)
+        val bottomLipColor = if (visuals.isLightSurface) Color(0x80FFFFFF) else Color(0x14FFFFFF)
+
+        Box(modifier = modifier.size(width = width, height = height)) {
+            // Recessed dark hinge channel behind the center gap
+            if (hasPlate) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .fillMaxWidth()
+                        .padding(horizontal = 2.dp)
+                        .height((splitThickness + 4.dp).coerceAtLeast(6.dp))
+                        .background(backgroundColor.copy(alpha = 0.92f))
+                )
+            }
+
+            // Static Top Half Plate (new digit waiting underneath)
+            val underTopDim = if (progress < 0.76f) {
+                (1f - (progress / 0.76f).coerceIn(0f, 1f)) * 0.36f
+            } else 0f
+            SplitHalfPlate(
+                text = currentText,
+                isTop = true,
+                fullHeight = height,
+                halfHeight = halfHeight,
+                shape = topShape,
+                digitColor = digitColor,
+                surfaceColor = topPlateColor,
+                hasPlate = hasPlate,
+                borderColor = visuals.borderColor,
+                lipColor = topLipColor,
+                visuals = visuals,
+                fontSize = fontSize,
+                shadeAlpha = underTopDim,
+                sheenAlpha = 0f,
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
+
+            // Continuous gravity curve u^1.55 spanning 0%..83% (midpoint 90 deg at 53.07%)
+            val midpoint = 0.5307f
+            val uSwing = (progress / 0.83f).coerceIn(0f, 1f)
+            val totalAngle = (180f * uSwing.pow(1.55f)).coerceIn(0f, 180f)
+
+            // Static Bottom Half Plate (old digit until flap passes midpoint, then new)
+            val underBottomCastAlpha = if (progress < 0.83f) {
+                val sinTheta = sin(totalAngle * (PI.toFloat() / 180f)).coerceIn(0f, 1f)
+                sinTheta * 0.54f
+            } else 0f
+            SplitHalfPlate(
+                text = if (progress < midpoint) previousText else currentText,
+                isTop = false,
+                fullHeight = height,
+                halfHeight = halfHeight,
+                shape = bottomShape,
+                digitColor = digitColor,
+                surfaceColor = bottomPlateColor,
+                hasPlate = hasPlate,
+                borderColor = visuals.borderColor,
+                lipColor = bottomLipColor,
+                visuals = visuals,
+                fontSize = fontSize,
+                shadeAlpha = underBottomCastAlpha,
+                sheenAlpha = 0f,
+                isCastShadowTop = true,
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
+
+            // Active 3D Falling / Unfolding Card Plate (continuous angular velocity + forward-only rebound)
+            if (progress < 1f) {
+                if (progress < midpoint) {
+                    val angle = -totalAngle
+                    val rad = totalAngle * (PI.toFloat() / 180f)
+                    val shadeAlpha = (1f - cos(rad)).coerceIn(0f, 1f) * 0.58f
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                rotationX = angle
+                                cameraDistance = 12f
+                                transformOrigin = TransformOrigin(0.5f, 0.5f)
+                            }
+                    ) {
+                        SplitHalfPlate(
+                            text = previousText,
+                            isTop = true,
+                            fullHeight = height,
+                            halfHeight = halfHeight,
+                            shape = topShape,
+                            digitColor = digitColor,
+                            surfaceColor = flapTopColor,
+                            hasPlate = hasPlate,
+                            borderColor = visuals.borderColor,
+                            lipColor = if (visuals.isLightSurface) {
+                                Color(0xFFA0988A).copy(alpha = 0.25f + sin(rad) * 0.55f)
+                            } else {
+                                Color.White.copy(alpha = 0.14f + sin(rad) * 0.24f)
+                            },
+                            visuals = visuals,
+                            fontSize = fontSize,
+                            shadeAlpha = shadeAlpha,
+                            sheenAlpha = 0f,
+                            edgeThicknessHighlight = hasPlate,
+                            modifier = Modifier.align(Alignment.TopCenter)
+                        )
+                    }
+                } else {
+                    val angle: Float
+                    val shadeAlpha: Float
+                    val sheenAlpha: Float
+                    val rimAlpha: Float
+                    when {
+                        progress < 0.83f -> {
+                            val bottomDeg = (180f - totalAngle).coerceIn(0f, 90f)
+                            val rad = bottomDeg * (PI.toFloat() / 180f)
+                            angle = bottomDeg
+                            shadeAlpha = (1f - cos(rad)).coerceIn(0f, 1f) * 0.48f
+                            val s = sin(rad)
+                            sheenAlpha = s * s * 0.22f
+                            rimAlpha = 0.14f + s * 0.28f
+                        }
+                        progress < 0.88f -> {
+                            // Crisp physical forward rebound off the solid bottom plate
+                            val raw = ((progress - 0.83f) / 0.05f).coerceIn(0f, 1f)
+                            angle = 3.2f * sin(raw * (PI.toFloat() / 2f))
+                            shadeAlpha = 0f
+                            sheenAlpha = 0f
+                            rimAlpha = 0.14f
+                        }
+                        else -> {
+                            // Damped settle smoothly back to 0 deg
+                            val raw = ((progress - 0.88f) / 0.12f).coerceIn(0f, 1f)
+                            val inv = 1f - raw
+                            angle = 3.2f * inv * inv
+                            shadeAlpha = 0f
+                            sheenAlpha = 0f
+                            rimAlpha = 0.14f
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                rotationX = angle
+                                cameraDistance = 12f
+                                transformOrigin = TransformOrigin(0.5f, 0.5f)
+                            }
+                    ) {
+                        SplitHalfPlate(
+                            text = currentText,
+                            isTop = false,
+                            fullHeight = height,
+                            halfHeight = halfHeight,
+                            shape = bottomShape,
+                            digitColor = digitColor,
+                            surfaceColor = flapBottomColor,
+                            hasPlate = hasPlate,
+                            borderColor = visuals.borderColor,
+                            lipColor = if (visuals.isLightSurface) {
+                                Color.White.copy(alpha = (0.35f + rimAlpha).coerceAtMost(0.85f))
+                            } else {
+                                Color.White.copy(alpha = rimAlpha)
+                            },
+                            visuals = visuals,
+                            fontSize = fontSize,
+                            shadeAlpha = shadeAlpha,
+                            sheenAlpha = sheenAlpha,
+                            edgeThicknessHighlight = hasPlate,
+                            modifier = Modifier.align(Alignment.BottomCenter)
+                        )
+                    }
+                }
+            }
+
+            // Side Mechanical Pivot Hinges
+            if (visuals.showSideHinges) {
+                val hingeW = (height * 0.025f).coerceIn(2.dp, 4.dp)
+                val hingeH = (height * 0.08f).coerceIn(6.dp, 12.dp)
+                val hingeCorner = (hingeW * 0.5f).coerceAtLeast(1.dp)
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .width(hingeW)
+                        .height(hingeH)
+                        .background(
+                            Brush.verticalGradient(visuals.hingeColors),
+                            RoundedCornerShape(topEnd = hingeCorner, bottomEnd = hingeCorner)
+                        )
+                )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .width(hingeW)
+                        .height(hingeH)
+                        .background(
+                            Brush.verticalGradient(visuals.hingeColors),
+                            RoundedCornerShape(topStart = hingeCorner, bottomStart = hingeCorner)
+                        )
+                )
+            }
+        }
+        return
+    }
+
+    // Mode 1 (OFF) & Mode 2 (DIGIT): Static card plates; only the digit flips in DIGIT mode
     val cardShape = RoundedCornerShape(cornerRadius)
     val baseModifier = modifier
         .size(width = width, height = height)
@@ -489,8 +738,8 @@ private fun FlipCardContent(
             fontSize = fontSize
         )
 
-        // Active 3D Flip Flap (Compose cameraDistance is already density-scaled; ~9f gives crisp 3D depth)
-        if (animateFlip && progress < 1f) {
+        // Active Digit-Only Flip Leaf
+        if (isAnimated && progress < 1f) {
             if (progress < 0.5f) {
                 val rawPhase = (progress * 2f).coerceIn(0f, 1f)
                 val eased = rawPhase * rawPhase
@@ -645,6 +894,167 @@ private fun CardHalf(
                     translationY = fontSizePx * visuals.opticalOffsetYFactor
                 }
         )
+    }
+}
+
+@Composable
+private fun SplitHalfPlate(
+    text: String,
+    isTop: Boolean,
+    fullHeight: Dp,
+    halfHeight: Dp,
+    shape: RoundedCornerShape,
+    digitColor: Color,
+    surfaceColor: Color,
+    hasPlate: Boolean,
+    borderColor: Color?,
+    lipColor: Color,
+    visuals: ThemeCardVisuals,
+    fontSize: TextUnit,
+    shadeAlpha: Float,
+    sheenAlpha: Float,
+    isCastShadowTop: Boolean = false,
+    edgeThicknessHighlight: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    val density = LocalDensity.current
+    val fontSizePx = with(density) { fontSize.toPx() }
+    val surfaceBrush = if (hasPlate) {
+        if (isTop) {
+            if (visuals.isLightSurface) {
+                Brush.verticalGradient(
+                    listOf(Color(0x47FFFFFF), Color(0x0FFFFFFF), Color(0x0D000000))
+                )
+            } else {
+                Brush.verticalGradient(
+                    listOf(Color(0x14FFFFFF), Color(0x04FFFFFF), Color(0x29000000))
+                )
+            }
+        } else {
+            if (visuals.isLightSurface) {
+                Brush.verticalGradient(
+                    listOf(Color(0x12000000), Color(0x03000000), Color(0x24FFFFFF))
+                )
+            } else {
+                Brush.verticalGradient(
+                    listOf(Color(0x38000000), Color(0x0A000000), Color(0x08FFFFFF))
+                )
+            }
+        }
+    } else null
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(halfHeight)
+            .clip(shape)
+            .background(surfaceColor)
+            .let { m ->
+                if (hasPlate && borderColor != null) {
+                    m.border(1.dp, borderColor, shape)
+                } else m
+            }
+    ) {
+        if (surfaceBrush != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(surfaceBrush)
+            )
+        }
+
+        // Full-height digit container pinned to outer edge so top & bottom halves align precisely
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .requiredHeight(fullHeight)
+                .align(if (isTop) Alignment.TopCenter else Alignment.BottomCenter),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = text,
+                color = digitColor,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                softWrap = false,
+                style = TextStyle(
+                    fontFamily = visuals.fontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontStyle = visuals.fontStyle,
+                    fontSize = fontSize,
+                    lineHeight = fontSize,
+                    letterSpacing = fontSize * visuals.letterSpacingFactor,
+                    fontFeatureSettings = "tnum",
+                    platformStyle = PlatformTextStyle(includeFontPadding = false)
+                ),
+                modifier = Modifier
+                    .padding(horizontal = 2.dp)
+                    .graphicsLayer {
+                        translationX = fontSizePx * visuals.opticalOffsetXFactor
+                        translationY = fontSizePx * visuals.opticalOffsetYFactor
+                    }
+            )
+        }
+
+        // Inner hinge lip line for subtle physical plate edge
+        if (hasPlate) {
+            Box(
+                modifier = Modifier
+                    .align(if (isTop) Alignment.BottomCenter else Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(if (edgeThicknessHighlight) 2.dp else 1.dp)
+                    .background(lipColor)
+            )
+        }
+
+        // Glossy light sheen sweeping over unfolding bottom flap
+        if (sheenAlpha > 0.005f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = (sheenAlpha * 1.4f).coerceAtMost(0.32f)),
+                                Color.White.copy(alpha = sheenAlpha * 0.45f),
+                                Color.Transparent
+                            )
+                        )
+                    )
+            )
+        }
+
+        // Dynamic directional shading / cast shadow
+        if (shadeAlpha > 0.005f) {
+            val shadeBrush = if (isCastShadowTop) {
+                Brush.verticalGradient(
+                    listOf(
+                        Color.Black.copy(alpha = (shadeAlpha * 1.15f).coerceAtMost(0.75f)),
+                        Color.Black.copy(alpha = shadeAlpha * 0.45f),
+                        Color.Transparent
+                    )
+                )
+            } else if (isTop) {
+                Brush.verticalGradient(
+                    listOf(
+                        Color.Black.copy(alpha = shadeAlpha * 0.45f),
+                        Color.Black.copy(alpha = (shadeAlpha * 1.15f).coerceAtMost(0.78f))
+                    )
+                )
+            } else {
+                Brush.verticalGradient(
+                    listOf(
+                        Color.Black.copy(alpha = (shadeAlpha * 1.15f).coerceAtMost(0.72f)),
+                        Color.Black.copy(alpha = shadeAlpha * 0.35f)
+                    )
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(shadeBrush)
+            )
+        }
     }
 }
 

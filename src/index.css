@@ -32,6 +32,7 @@
   clip-path: inset(50% 0 0 0);
 }
 
+/* Mode 2: Digit-only flip inside stationary card plate */
 @keyframes flipTopLeaf {
   0% {
     transform: rotateX(0deg);
@@ -82,9 +83,274 @@
   animation: flipBottomLeaf 400ms both;
 }
 
+/* Mode 3: Silky continuous gravity split-flap physics (620ms, u^1.55 curve, forward-only rebound) */
+@keyframes flipCardTopFall {
+  0% {
+    transform: rotateX(0deg);
+    opacity: 1;
+  }
+  10% {
+    transform: rotateX(-6.77deg);
+    opacity: 1;
+  }
+  20% {
+    transform: rotateX(-19.83deg);
+    opacity: 1;
+  }
+  30% {
+    transform: rotateX(-37.17deg);
+    opacity: 1;
+  }
+  38% {
+    transform: rotateX(-53.62deg);
+    opacity: 1;
+  }
+  44% {
+    transform: rotateX(-67.31deg);
+    opacity: 1;
+  }
+  49% {
+    transform: rotateX(-79.53deg);
+    opacity: 1;
+  }
+  53.06% {
+    transform: rotateX(-89.9deg);
+    opacity: 1;
+  }
+  53.07%,
+  100% {
+    transform: rotateX(-90deg);
+    opacity: 0;
+  }
+}
+
+@keyframes flipCardBottomLand {
+  0%,
+  53.06% {
+    transform: rotateX(90deg);
+    opacity: 0;
+  }
+  53.07% {
+    transform: rotateX(89.9deg);
+    opacity: 1;
+  }
+  57% {
+    transform: rotateX(79.47deg);
+    opacity: 1;
+  }
+  62% {
+    transform: rotateX(65.47deg);
+    opacity: 1;
+  }
+  67% {
+    transform: rotateX(50.84deg);
+    opacity: 1;
+  }
+  72% {
+    transform: rotateX(35.6deg);
+    opacity: 1;
+  }
+  77% {
+    transform: rotateX(19.76deg);
+    opacity: 1;
+  }
+  81% {
+    transform: rotateX(6.68deg);
+    opacity: 1;
+  }
+  83% {
+    transform: rotateX(0deg);
+    opacity: 1;
+  }
+  88% {
+    transform: rotateX(3.2deg);
+    opacity: 1;
+  }
+  93% {
+    transform: rotateX(1.1deg);
+    opacity: 1;
+  }
+  97% {
+    transform: rotateX(0.25deg);
+    opacity: 1;
+  }
+  100% {
+    transform: rotateX(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes flipCardTopShade {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.06;
+  }
+  38% {
+    opacity: 0.24;
+  }
+  49% {
+    opacity: 0.45;
+  }
+  53.07%,
+  100% {
+    opacity: 0.58;
+  }
+}
+
+@keyframes flipCardTopRim {
+  0% {
+    opacity: 0.16;
+  }
+  35% {
+    opacity: 0.55;
+  }
+  53.07%,
+  100% {
+    opacity: 0.92;
+  }
+}
+
+@keyframes flipCardBottomShade {
+  0%,
+  53.07% {
+    opacity: 0.48;
+  }
+  62% {
+    opacity: 0.28;
+  }
+  72% {
+    opacity: 0.1;
+  }
+  83%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes flipCardBottomSheen {
+  0%,
+  53.07% {
+    opacity: 0;
+  }
+  62% {
+    opacity: 0.2;
+  }
+  71% {
+    opacity: 0.14;
+  }
+  83%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes flipCardBottomRim {
+  0%,
+  53.07% {
+    opacity: 0.88;
+  }
+  72% {
+    opacity: 0.4;
+  }
+  83%,
+  100% {
+    opacity: 0.14;
+  }
+}
+
+@keyframes flipCardUnderTopDim {
+  0% {
+    opacity: 0.36;
+  }
+  28% {
+    opacity: 0.22;
+  }
+  53% {
+    opacity: 0.08;
+  }
+  76%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes flipCardUnderBottomCast {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.14;
+  }
+  53.07% {
+    opacity: 0.54;
+  }
+  69% {
+    opacity: 0.24;
+  }
+  83%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.animate-flip-card-top {
+  transform-origin: 50% 100%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: transform, opacity;
+  animation: flipCardTopFall 620ms linear both;
+}
+
+.animate-flip-card-bottom {
+  transform-origin: 50% 0%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: transform, opacity;
+  animation: flipCardBottomLand 620ms linear both;
+}
+
+.animate-flip-card-top-shade {
+  animation: flipCardTopShade 620ms linear both;
+}
+
+.animate-flip-card-top-rim {
+  animation: flipCardTopRim 620ms linear both;
+}
+
+.animate-flip-card-bottom-shade {
+  animation: flipCardBottomShade 620ms linear both;
+}
+
+.animate-flip-card-bottom-sheen {
+  animation: flipCardBottomSheen 620ms linear both;
+}
+
+.animate-flip-card-bottom-rim {
+  animation: flipCardBottomRim 620ms linear both;
+}
+
+.animate-flip-card-under-top-dim {
+  animation: flipCardUnderTopDim 620ms linear both;
+}
+
+.animate-flip-card-under-bottom-cast {
+  animation: flipCardUnderBottomCast 620ms linear both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-flip-top,
-  .animate-flip-bottom {
+  .animate-flip-bottom,
+  .animate-flip-card-top,
+  .animate-flip-card-bottom,
+  .animate-flip-card-top-shade,
+  .animate-flip-card-top-rim,
+  .animate-flip-card-bottom-shade,
+  .animate-flip-card-bottom-sheen,
+  .animate-flip-card-bottom-rim,
+  .animate-flip-card-under-top-dim,
+  .animate-flip-card-under-bottom-cast {
     animation: none !important;
   }
 }

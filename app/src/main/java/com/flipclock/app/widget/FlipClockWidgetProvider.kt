@@ -3,11 +3,13 @@ package com.flipclock.app.widget
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.util.SizeF
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
@@ -23,6 +25,7 @@ private data class WidgetThemePalette(
     val containerBgRes: Int,
     val cardBgRes: Int,
     val dotRes: Int,
+    val previewLayoutRes: Int,
     val digitColor: Int,
     val ampmColor: Int,
     val dateColor: Int,
@@ -34,55 +37,61 @@ private fun resolveWidgetThemePalette(theme: ClockTheme): WidgetThemePalette = w
         containerBgRes = R.drawable.widget_bg,
         cardBgRes = R.drawable.widget_card_bg,
         dotRes = R.drawable.widget_dot,
-        digitColor = 0xFFE8E8EC.toInt(),
-        ampmColor = 0xFF8E8E93.toInt(),
-        dateColor = 0xFFA0A0A8.toInt(),
-        seamColor = 0xCC000000.toInt()
+        previewLayoutRes = R.layout.widget_preview_classic_paired,
+        digitColor = 0xFFF1F1F5.toInt(),
+        ampmColor = 0xFF9A9AA4.toInt(),
+        dateColor = 0xFFA8A8B2.toInt(),
+        seamColor = 0xE0000000.toInt()
     )
     ClockTheme.CLASSIC_DARK -> WidgetThemePalette(
         containerBgRes = R.drawable.widget_bg_classic_dark,
         cardBgRes = R.drawable.widget_card_bg_classic_dark,
         dotRes = R.drawable.widget_dot_classic_dark,
-        digitColor = 0xFFF2F2F5.toInt(),
-        ampmColor = 0xFF8E919A.toInt(),
-        dateColor = 0xFF8E919A.toInt(),
-        seamColor = 0xCC0D0E10.toInt()
+        previewLayoutRes = R.layout.widget_preview_classic_dark,
+        digitColor = 0xFFF4F5F8.toInt(),
+        ampmColor = 0xFF9397A2.toInt(),
+        dateColor = 0xFF9A9EA8.toInt(),
+        seamColor = 0xE0090A0C.toInt()
     )
     ClockTheme.MINIMALIST_LIGHT -> WidgetThemePalette(
         containerBgRes = R.drawable.widget_bg_minimalist_light,
         cardBgRes = R.drawable.widget_card_bg_minimalist_light,
         dotRes = R.drawable.widget_dot_minimalist_light,
+        previewLayoutRes = R.layout.widget_preview_minimalist_light,
         digitColor = 0xFF252524.toInt(),
         ampmColor = 0xFF767268.toInt(),
         dateColor = 0xFF58554E.toInt(),
-        seamColor = 0x88C9C3B6.toInt()
+        seamColor = 0x666E685C.toInt()
     )
     ClockTheme.RETRO_VINTAGE -> WidgetThemePalette(
         containerBgRes = R.drawable.widget_bg_retro_vintage,
         cardBgRes = R.drawable.widget_card_bg_retro_vintage,
         dotRes = R.drawable.widget_dot_retro_vintage,
+        previewLayoutRes = R.layout.widget_preview_retro_vintage,
         digitColor = 0xFF3A2416.toInt(),
         ampmColor = 0xFF7D5A38.toInt(),
-        dateColor = 0xFFD6B88D.toInt(),
-        seamColor = 0x773B281B.toInt()
+        dateColor = 0xFFDFC092.toInt(),
+        seamColor = 0x6B3B281B.toInt()
     )
     ClockTheme.CYBERPUNK_NEON -> WidgetThemePalette(
         containerBgRes = R.drawable.widget_bg_cyberpunk_neon,
         cardBgRes = R.drawable.widget_card_bg_cyberpunk_neon,
         dotRes = R.drawable.widget_dot_cyberpunk_neon,
-        digitColor = 0xFF68EEFF.toInt(),
-        ampmColor = 0xFF7C74E8.toInt(),
-        dateColor = 0xFF67C6FF.toInt(),
-        seamColor = 0xCC070A16.toInt()
+        previewLayoutRes = R.layout.widget_preview_cyberpunk_neon,
+        digitColor = 0xFF74F1FF.toInt(),
+        ampmColor = 0xFF9289F5.toInt(),
+        dateColor = 0xFF6BCBFF.toInt(),
+        seamColor = 0xEB040712.toInt()
     )
     ClockTheme.FOREST_BOTANICAL -> WidgetThemePalette(
         containerBgRes = R.drawable.widget_bg_forest_botanical,
         cardBgRes = R.drawable.widget_card_bg_forest_botanical,
         dotRes = R.drawable.widget_dot_forest_botanical,
-        digitColor = 0xFFEDE7D5.toInt(),
-        ampmColor = 0xFFBCC8B8.toInt(),
+        previewLayoutRes = R.layout.widget_preview_forest_botanical,
+        digitColor = 0xFFF1EBD9.toInt(),
+        ampmColor = 0xFFC2CEBD.toInt(),
         dateColor = 0xFF1F2C21.toInt(),
-        seamColor = 0xAA1E2A20.toInt()
+        seamColor = 0xC7141E16.toInt()
     )
 }
 
@@ -93,6 +102,7 @@ abstract class BaseFlipClockWidgetProvider(
     override fun onEnabled(context: Context) {
         super.onEnabled(context)
         FlipClockWidgetProvider.updateAllWidgets(context)
+        FlipClockWidgetProvider.publishDynamicPreviews(context)
     }
 
     override fun onUpdate(
@@ -140,6 +150,21 @@ class FlipClockWidgetProvider : BaseFlipClockWidgetProvider(ClockTheme.CLASSIC_P
             ForestBotanicalWidgetProvider::class.java to ClockTheme.FOREST_BOTANICAL
         )
 
+        // Fallback responsive ladder used on API 31+ when a launcher doesn't supply OPTION_APPWIDGET_SIZES
+        private val RESPONSIVE_SIZE_BUCKETS: List<SizeF> = listOf(
+            SizeF(96f, 48f),    // tiny phone 2x1
+            SizeF(130f, 60f),   // standard 2x1
+            SizeF(185f, 64f),   // 3x1 banner
+            SizeF(255f, 68f),   // 4x1 wide strip
+            SizeF(130f, 115f),  // small phone 2x2
+            SizeF(195f, 118f),  // 3x2 medium
+            SizeF(255f, 128f),  // 4x2 default
+            SizeF(330f, 138f),  // 5x2 wide
+            SizeF(260f, 200f),  // 4x3 tall
+            SizeF(340f, 220f),  // 5x3 large
+            SizeF(420f, 300f)   // tablet / huge
+        )
+
         fun providerClassFor(theme: ClockTheme): Class<out AppWidgetProvider> = when (theme) {
             ClockTheme.CLASSIC_PAIRED -> FlipClockWidgetProvider::class.java
             ClockTheme.CLASSIC_DARK -> ClassicDarkWidgetProvider::class.java
@@ -168,6 +193,34 @@ class FlipClockWidgetProvider : BaseFlipClockWidgetProvider(ClockTheme.CLASSIC_P
             }
         }
 
+        /**
+         * Pushes live widget previews to Android 15+ (API 35+) system widget pickers.
+         * Older OS versions rely on android:previewLayout (API 31-34) and android:previewImage (API 24+).
+         */
+        fun publishDynamicPreviews(context: Context) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
+            runCatching {
+                val manager = AppWidgetManager.getInstance(context)
+                for ((providerClass, theme) in ALL_PROVIDERS) {
+                    val component = ComponentName(context, providerClass)
+                    val previewViews = buildPreviewRemoteViews(context, theme)
+                    manager.setWidgetPreview(
+                        component,
+                        AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN,
+                        previewViews
+                    )
+                }
+            }
+        }
+
+        fun buildPreviewRemoteViews(
+            context: Context,
+            theme: ClockTheme
+        ): RemoteViews {
+            val palette = resolveWidgetThemePalette(theme)
+            return RemoteViews(context.packageName, palette.previewLayoutRes)
+        }
+
         fun requestPinWidget(
             context: Context,
             theme: ClockTheme = ClockTheme.CLASSIC_PAIRED
@@ -176,7 +229,25 @@ class FlipClockWidgetProvider : BaseFlipClockWidgetProvider(ClockTheme.CLASSIC_P
             val manager = context.getSystemService(AppWidgetManager::class.java) ?: return false
             if (!manager.isRequestPinAppWidgetSupported) return false
             val provider = ComponentName(context, providerClassFor(theme))
-            return manager.requestPinAppWidget(provider, null, null)
+            val previewViews = buildPreviewRemoteViews(context, theme)
+            val extras = Bundle().apply {
+                putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, previewViews)
+            }
+            return manager.requestPinAppWidget(provider, extras, null)
+        }
+
+        private fun extractReportedSizes(options: Bundle?): List<SizeF> {
+            if (options == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return emptyList()
+            val raw: ArrayList<SizeF>? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                options.getParcelableArrayList(
+                    AppWidgetManager.OPTION_APPWIDGET_SIZES,
+                    SizeF::class.java
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                options.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES)
+            }
+            return raw.orEmpty().filter { it.width > 0f && it.height > 0f }
         }
 
         internal fun updateWidget(
@@ -194,31 +265,77 @@ class FlipClockWidgetProvider : BaseFlipClockWidgetProvider(ClockTheme.CLASSIC_P
             val portraitW = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
                 ?.takeIf { it > 0 } ?: 260
             val portraitH = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
-                ?.takeIf { it > 0 } ?: 135
+                ?.takeIf { it > 0 } ?: 130
             val landscapeW = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0)
                 ?.takeIf { it > 0 } ?: portraitW
             val landscapeH = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
                 ?.takeIf { it > 0 } ?: portraitH
 
-            val portraitViews = buildSizedRemoteViews(
-                context = context,
-                widthDp = portraitW.toFloat(),
-                heightDp = portraitH.toFloat(),
-                settings = settings,
-                widgetTheme = widgetTheme
-            )
-
-            val finalViews = if (landscapeW != portraitW || landscapeH != portraitH) {
-                val landscapeViews = buildSizedRemoteViews(
+            val finalViews = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val reportedSizes = extractReportedSizes(options)
+                val sizeMap = linkedMapOf<SizeF, RemoteViews>()
+                if (reportedSizes.isNotEmpty()) {
+                    for (size in reportedSizes.take(12)) {
+                        sizeMap[size] = buildSizedRemoteViews(
+                            context = context,
+                            widthDp = size.width,
+                            heightDp = size.height,
+                            settings = settings,
+                            widgetTheme = widgetTheme
+                        )
+                    }
+                } else {
+                    for (bucket in RESPONSIVE_SIZE_BUCKETS) {
+                        sizeMap[bucket] = buildSizedRemoteViews(
+                            context = context,
+                            widthDp = bucket.width,
+                            heightDp = bucket.height,
+                            settings = settings,
+                            widgetTheme = widgetTheme
+                        )
+                    }
+                    val pSize = SizeF(portraitW.toFloat(), portraitH.toFloat())
+                    val lSize = SizeF(landscapeW.toFloat(), landscapeH.toFloat())
+                    if (!sizeMap.containsKey(pSize)) {
+                        sizeMap[pSize] = buildSizedRemoteViews(
+                            context = context,
+                            widthDp = pSize.width,
+                            heightDp = pSize.height,
+                            settings = settings,
+                            widgetTheme = widgetTheme
+                        )
+                    }
+                    if (!sizeMap.containsKey(lSize)) {
+                        sizeMap[lSize] = buildSizedRemoteViews(
+                            context = context,
+                            widthDp = lSize.width,
+                            heightDp = lSize.height,
+                            settings = settings,
+                            widgetTheme = widgetTheme
+                        )
+                    }
+                }
+                RemoteViews(sizeMap)
+            } else {
+                val portraitViews = buildSizedRemoteViews(
                     context = context,
-                    widthDp = landscapeW.toFloat(),
-                    heightDp = landscapeH.toFloat(),
+                    widthDp = portraitW.toFloat(),
+                    heightDp = portraitH.toFloat(),
                     settings = settings,
                     widgetTheme = widgetTheme
                 )
-                RemoteViews(landscapeViews, portraitViews)
-            } else {
-                portraitViews
+                if (landscapeW != portraitW || landscapeH != portraitH) {
+                    val landscapeViews = buildSizedRemoteViews(
+                        context = context,
+                        widthDp = landscapeW.toFloat(),
+                        heightDp = landscapeH.toFloat(),
+                        settings = settings,
+                        widgetTheme = widgetTheme
+                    )
+                    RemoteViews(landscapeViews, portraitViews)
+                } else {
+                    portraitViews
+                }
             }
 
             appWidgetManager.updateAppWidget(appWidgetId, finalViews)
@@ -257,32 +374,41 @@ class FlipClockWidgetProvider : BaseFlipClockWidgetProvider(ClockTheme.CLASSIC_P
                 views.setTextColor(R.id.widget_ampm, palette.ampmColor)
             }
 
-            val showDate = (settings?.showDate ?: true) && heightDp >= 78f
+            val showDate = (settings?.showDate ?: true) && heightDp >= 82f && widthDp >= 145f
             views.setViewVisibility(
                 R.id.widget_date,
                 if (showDate) View.VISIBLE else View.GONE
             )
 
-            val padXDp = (widthDp * 0.045f).coerceIn(8f, 18f)
-            val padYDp = (heightDp * 0.05f).coerceIn(6f, 16f)
-            val availW = (widthDp - padXDp * 2f).coerceAtLeast(88f)
-            val availH = (heightDp - padYDp * 2f).coerceAtLeast(44f)
+            // Adaptive padding and strictly bounded card geometry for every screen size (tiny 2x1 -> tablet)
+            val padXDp = (widthDp * 0.04f).coerceIn(4f, 18f)
+            val padYDp = (heightDp * 0.05f).coerceIn(3f, 16f)
+            val availW = (widthDp - padXDp * 2f).coerceAtLeast(72f)
+            val availH = (heightDp - padYDp * 2f).coerceAtLeast(36f)
 
-            val maxCardByWidth = availW / 2.25f
-            val heightDivisor = if (showDate) 1.28f else 1.0f
-            val maxCardByHeight = (availH - 4f).coerceAtLeast(36f) / heightDivisor
-            val cardSize = min(maxCardByWidth, maxCardByHeight).coerceIn(42f, 180f)
+            val dateSpaceDp = if (showDate) (availH * 0.20f).coerceIn(14f, 28f) else 0f
+            val cardsAvailH = (availH - dateSpaceDp).coerceAtLeast(34f)
 
-            val digitSizeDp = (cardSize * 0.58f).coerceIn(24f, 104f)
-            val ampmSizeDp = (cardSize * 0.115f).coerceIn(8f, 15f)
-            val ampmMarginX = (cardSize * 0.065f).coerceIn(4f, 10f)
-            val ampmMarginY = (cardSize * 0.055f).coerceIn(3f, 8f)
-            val colonMarginX = (cardSize * 0.09f).coerceIn(5f, 16f)
-            val dotSizeDp = (cardSize * 0.07f).coerceIn(4f, 11f)
-            val dotGapDp = (cardSize * 0.11f).coerceIn(6f, 18f)
-            val seamHeightDp = (cardSize * 0.018f).coerceIn(1f, 3f)
-            val dateSizeDp = (cardSize * 0.13f).coerceIn(9f, 16f)
-            val dateTopMarginDp = (cardSize * 0.085f).coerceIn(4f, 14f)
+            // Account for exact colon width (2 * margin + dot <= 0.26 * cardW) so cards never overflow horizontally
+            val maxCardWByWidth = availW / 2.30f
+            val cardH = min(cardsAvailH, maxCardWByWidth * 1.12f).coerceIn(34f, 220f)
+            val cardW = min(maxCardWByWidth, cardH * 1.18f).coerceIn(36f, 240f)
+            val minCardDim = min(cardW, cardH)
+
+            val digitSizeDp = min(cardH * 0.65f, cardW * 0.64f).coerceIn(20f, 130f)
+            val ampmSizeDp = (minCardDim * 0.115f).coerceIn(6.5f, 15.5f)
+            val ampmMarginX = (cardW * 0.068f).coerceIn(3f, 12f)
+            val ampmMarginY = (cardH * 0.058f).coerceIn(2.5f, 10f)
+            val colonMarginX = (minCardDim * 0.085f).coerceIn(3f, 16f)
+            val dotSizeDp = (minCardDim * 0.070f).coerceIn(3.5f, 12f)
+            val dotGapDp = (minCardDim * 0.105f).coerceIn(4f, 18f)
+            val seamHeightDp = (cardH * 0.017f).coerceIn(1f, 3f)
+            val dateSizeDp = (minCardDim * 0.12f).coerceIn(8f, 15.5f)
+            val dateTopMarginDp = if (showDate) {
+                (dateSpaceDp - dateSizeDp * 1.15f).coerceIn(2f, 11f)
+            } else {
+                0f
+            }
 
             val density = context.resources.displayMetrics.density
             val padXPx = (padXDp * density).roundToInt()
@@ -299,10 +425,10 @@ class FlipClockWidgetProvider : BaseFlipClockWidgetProvider(ClockTheme.CLASSIC_P
             }
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                views.setViewLayoutWidth(R.id.widget_card_hour, cardSize, TypedValue.COMPLEX_UNIT_DIP)
-                views.setViewLayoutHeight(R.id.widget_card_hour, cardSize, TypedValue.COMPLEX_UNIT_DIP)
-                views.setViewLayoutWidth(R.id.widget_card_minute, cardSize, TypedValue.COMPLEX_UNIT_DIP)
-                views.setViewLayoutHeight(R.id.widget_card_minute, cardSize, TypedValue.COMPLEX_UNIT_DIP)
+                views.setViewLayoutWidth(R.id.widget_card_hour, cardW, TypedValue.COMPLEX_UNIT_DIP)
+                views.setViewLayoutHeight(R.id.widget_card_hour, cardH, TypedValue.COMPLEX_UNIT_DIP)
+                views.setViewLayoutWidth(R.id.widget_card_minute, cardW, TypedValue.COMPLEX_UNIT_DIP)
+                views.setViewLayoutHeight(R.id.widget_card_minute, cardH, TypedValue.COMPLEX_UNIT_DIP)
 
                 views.setViewLayoutHeight(R.id.widget_seam_hour, seamHeightDp, TypedValue.COMPLEX_UNIT_DIP)
                 views.setViewLayoutHeight(R.id.widget_seam_minute, seamHeightDp, TypedValue.COMPLEX_UNIT_DIP)

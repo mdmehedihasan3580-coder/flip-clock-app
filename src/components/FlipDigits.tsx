@@ -4,6 +4,7 @@ import {
   ClockTheme,
   ClockThemeAtmosphere,
   FlipCardStyle,
+  FlipMotionMode,
   getClockFontMeta,
   getClockThemeMeta,
   hexToRgb,
@@ -184,6 +185,7 @@ interface FlipDigitPairProps {
   backgroundColor: string;
   showCardBacking: boolean;
   animateFlip: boolean;
+  flipMotionMode?: FlipMotionMode;
   cardWidth: number;
   cardHeight: number;
   fontSize: number;
@@ -201,6 +203,7 @@ export const FlipDigitPair: React.FC<FlipDigitPairProps> = ({
   backgroundColor,
   showCardBacking,
   animateFlip,
+  flipMotionMode,
   cardWidth,
   cardHeight,
   fontSize,
@@ -214,6 +217,8 @@ export const FlipDigitPair: React.FC<FlipDigitPairProps> = ({
   const fontsVersion = useFontsLoadedVersion();
   const themeMeta = getClockThemeMeta(clockTheme);
   const resolvedFont = digitFont ?? themeMeta.defaultFont;
+  const resolvedMotionMode =
+    flipMotionMode ?? (animateFlip ? FlipMotionMode.CARD : FlipMotionMode.OFF);
   const visuals = useMemo(
     () => resolveThemeVisuals(clockTheme, cardStyle, resolvedFont, showCardBacking),
     [clockTheme, cardStyle, resolvedFont, showCardBacking, fontsVersion]
@@ -236,8 +241,9 @@ export const FlipDigitPair: React.FC<FlipDigitPairProps> = ({
           text={value}
           digitColor={effectiveDigitColor}
           backgroundColor={backgroundColor}
+          showCardBacking={showCardBacking}
           visuals={visuals}
-          animateFlip={animateFlip}
+          motionMode={resolvedMotionMode}
           width={Math.round(cardWidth)}
           height={cardHeight}
           fontSize={fontSize}
@@ -268,8 +274,9 @@ export const FlipDigitPair: React.FC<FlipDigitPairProps> = ({
           text={ch}
           digitColor={effectiveDigitColor}
           backgroundColor={backgroundColor}
+          showCardBacking={showCardBacking}
           visuals={visuals}
-          animateFlip={animateFlip}
+          motionMode={resolvedMotionMode}
           width={singleWidth}
           height={cardHeight}
           fontSize={fontSize}
@@ -286,8 +293,9 @@ interface FlipCardUnitProps {
   text: string;
   digitColor: string;
   backgroundColor: string;
+  showCardBacking: boolean;
   visuals: ThemeCardVisuals;
-  animateFlip: boolean;
+  motionMode: FlipMotionMode;
   width: number;
   height: number;
   fontSize: number;
@@ -300,8 +308,9 @@ const FlipCardUnit: React.FC<FlipCardUnitProps> = ({
   text,
   digitColor,
   backgroundColor,
+  showCardBacking,
   visuals,
-  animateFlip,
+  motionMode,
   width,
   height,
   fontSize,
@@ -318,6 +327,9 @@ const FlipCardUnit: React.FC<FlipCardUnitProps> = ({
   const onFlipRef = useRef(onFlip);
   onFlipRef.current = onFlip;
   const currentTextRef = useRef(text);
+
+  const isAnimated = motionMode !== FlipMotionMode.OFF;
+  const isCardMode = motionMode === FlipMotionMode.CARD;
 
   const finishFlip = () => {
     if (timerRef.current !== null) {
@@ -350,30 +362,32 @@ const FlipCardUnit: React.FC<FlipCardUnitProps> = ({
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-    if (animateFlip && !reducedMotion) {
+    if (isAnimated && !reducedMotion) {
       setIsFlipping(true);
       setFlipKey((k) => k + 1);
+      const soundDelayMs = isCardMode ? 515 : 375;
+      const totalDurationMs = isCardMode ? 660 : 440;
       soundTimerRef.current = window.setTimeout(() => {
         soundTimerRef.current = null;
         onFlipRef.current?.();
-      }, 375);
+      }, soundDelayMs);
       timerRef.current = window.setTimeout(() => {
         timerRef.current = null;
         setIsFlipping(false);
         setPreviousText(currentTextRef.current);
-      }, 450);
+      }, totalDurationMs);
     } else {
       setIsFlipping(false);
       setPreviousText(text);
       onFlipRef.current?.();
     }
-  }, [text, animateFlip]);
+  }, [text, isAnimated, isCardMode]);
 
   useEffect(() => {
-    if (!animateFlip && isFlipping) {
+    if (!isAnimated && isFlipping) {
       finishFlip();
     }
-  }, [animateFlip, isFlipping]);
+  }, [isAnimated, isFlipping]);
 
   useEffect(() => {
     return () => {
@@ -401,6 +415,264 @@ const FlipCardUnit: React.FC<FlipCardUnitProps> = ({
     transform: `translate(${visuals.opticalOffsetXEm.toFixed(4)}em, ${visuals.opticalOffsetYEm.toFixed(4)}em)`,
   };
 
+  // Realistic full-plate mechanical split-flap mode
+  if (isCardMode) {
+    const halfGap = splitThickness / 2;
+    const perspectivePx = Math.max(360, Math.round(height * 3.6));
+    const innerCorner = Math.max(1, Math.min(3, Math.round(height * 0.012)));
+    const hasPlate = showCardBacking && visuals.topCardBg !== 'transparent';
+    const topPlateBg = hasPlate ? visuals.topCardBg : 'transparent';
+    const bottomPlateBg = hasPlate ? visuals.bottomCardBg : 'transparent';
+    const flapTopBg = hasPlate ? visuals.topCardBg : backgroundColor;
+    const flapBottomBg = hasPlate ? visuals.bottomCardBg : backgroundColor;
+    const topSurfaceSheen = visuals.isLightSurface
+      ? 'linear-gradient(180deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.06) 58%, rgba(0,0,0,0.05) 100%)'
+      : 'linear-gradient(180deg, rgba(255,255,255,0.075) 0%, rgba(255,255,255,0.015) 55%, rgba(0,0,0,0.16) 100%)';
+    const bottomSurfaceSheen = visuals.isLightSurface
+      ? 'linear-gradient(180deg, rgba(0,0,0,0.07) 0%, rgba(0,0,0,0.01) 40%, rgba(255,255,255,0.14) 100%)'
+      : 'linear-gradient(180deg, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.04) 42%, rgba(255,255,255,0.03) 100%)';
+    const borderStyle = visuals.borderColor ? `1px solid ${visuals.borderColor}` : 'none';
+    const topLipColor = visuals.isLightSurface ? 'rgba(0,0,0,0.12)' : 'rgba(0,0,0,0.42)';
+    const bottomLipColor = visuals.isLightSurface ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.08)';
+    const topHalfRadius = `${radius}px ${radius}px ${innerCorner}px ${innerCorner}px`;
+    const bottomHalfRadius = `${innerCorner}px ${innerCorner}px ${radius}px ${radius}px`;
+    const halfHeightCss = `calc(50% - ${halfGap}px)`;
+
+    const renderTopPlate = (label: string, isFlap: boolean, extra?: React.ReactNode) => (
+      <div
+        className="w-full h-full relative overflow-hidden"
+        style={{
+          backgroundColor: isFlap ? flapTopBg : topPlateBg,
+          borderRadius: topHalfRadius,
+          borderTop: borderStyle,
+          borderLeft: borderStyle,
+          borderRight: borderStyle,
+          borderBottom: hasPlate ? `1px solid ${topLipColor}` : 'none',
+          boxShadow: isFlap && hasPlate ? '0 2px 6px rgba(0,0,0,0.28)' : undefined,
+        }}
+      >
+        {hasPlate && (
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{ background: topSurfaceSheen }}
+          />
+        )}
+        <div
+          className="absolute left-0 right-0 top-0 flex items-center justify-center"
+          style={{ height: `${height}px` }}
+        >
+          <span style={digitTextStyle}>{label}</span>
+        </div>
+        {extra}
+      </div>
+    );
+
+    const renderBottomPlate = (label: string, isFlap: boolean, extra?: React.ReactNode) => (
+      <div
+        className="w-full h-full relative overflow-hidden"
+        style={{
+          backgroundColor: isFlap ? flapBottomBg : bottomPlateBg,
+          borderRadius: bottomHalfRadius,
+          borderBottom: borderStyle,
+          borderLeft: borderStyle,
+          borderRight: borderStyle,
+          borderTop: hasPlate ? `1px solid ${bottomLipColor}` : 'none',
+          boxShadow: isFlap && hasPlate ? '0 6px 14px rgba(0,0,0,0.34)' : undefined,
+        }}
+      >
+        {hasPlate && (
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{ background: bottomSurfaceSheen }}
+          />
+        )}
+        <div
+          className="absolute left-0 right-0 bottom-0 flex items-center justify-center"
+          style={{ height: `${height}px` }}
+        >
+          <span style={digitTextStyle}>{label}</span>
+        </div>
+        {extra}
+      </div>
+    );
+
+    return (
+      <div
+        className="relative overflow-visible shrink-0"
+        style={{
+          width: `${width}px`,
+          height: `${height}px`,
+          perspective: `${perspectivePx}px`,
+          borderRadius: `${radius}px`,
+          boxShadow: visuals.cardShadow,
+        }}
+      >
+        {/* Subtle recessed hinge backing behind center gap */}
+        {hasPlate && (
+          <div
+            className="absolute left-[2px] right-[2px] top-1/2 -translate-y-1/2 z-[1] pointer-events-none"
+            style={{
+              height: `${Math.max(splitThickness + 4, 6)}px`,
+              backgroundColor,
+              opacity: 0.92,
+            }}
+          />
+        )}
+
+        {/* Static Top Half Plate (new digit waiting underneath) */}
+        <div
+          className="absolute left-0 right-0 top-0 z-[2]"
+          style={{ height: halfHeightCss }}
+        >
+          {renderTopPlate(
+            currentText,
+            false,
+            isFlipping ? (
+              <div
+                key={`ut-${flipKey}`}
+                className="animate-flip-card-under-top-dim absolute inset-0 pointer-events-none"
+                style={{
+                  background:
+                    'linear-gradient(180deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.68) 100%)',
+                }}
+              />
+            ) : null
+          )}
+        </div>
+
+        {/* Static Bottom Half Plate (old digit until flap passes midpoint, then new) */}
+        <div
+          className="absolute left-0 right-0 bottom-0 z-[2]"
+          style={{ height: halfHeightCss }}
+        >
+          {renderBottomPlate(
+            isFlipping ? previousText : currentText,
+            false,
+            isFlipping ? (
+              <div
+                key={`ub-${flipKey}`}
+                className="animate-flip-card-under-bottom-cast absolute inset-0 pointer-events-none"
+                style={{
+                  background:
+                    'linear-gradient(180deg, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.28) 58%, rgba(0,0,0,0) 100%)',
+                }}
+              />
+            ) : null
+          )}
+        </div>
+
+        {/* Active 3D Falling Top Card Plate (swings physically 0deg -> -90deg around exact center hinge) */}
+        {isFlipping && (
+          <div
+            key={`ct-${flipKey}`}
+            className="animate-flip-card-top absolute left-0 right-0 top-0 z-[10] pointer-events-none"
+            style={{
+              height: halfHeightCss,
+              transformOrigin: `50% calc(100% + ${halfGap}px)`,
+            }}
+          >
+            {renderTopPlate(
+              previousText,
+              true,
+              <>
+                <div
+                  className="animate-flip-card-top-shade absolute inset-0 pointer-events-none"
+                  style={{
+                    background:
+                      'linear-gradient(180deg, rgba(0,0,0,0.34) 0%, rgba(0,0,0,0.85) 100%)',
+                  }}
+                />
+                {hasPlate && (
+                  <div
+                    className="animate-flip-card-top-rim absolute left-0 right-0 bottom-0 pointer-events-none"
+                    style={{
+                      height: '2.5px',
+                      background: visuals.isLightSurface
+                        ? 'linear-gradient(180deg, rgba(255,255,255,0.65) 0%, rgba(160,152,138,0.5) 100%)'
+                        : 'linear-gradient(180deg, rgba(255,255,255,0.34) 0%, rgba(255,255,255,0.08) 100%)',
+                    }}
+                  />
+                )}
+              </>
+            )}
+          </div>
+        )}
+
+        {/* Active 3D Unfolding Bottom Card Plate (swings physically 90deg -> 0deg with subtle forward rebound) */}
+        {isFlipping && (
+          <div
+            key={`cb-${flipKey}`}
+            onAnimationEnd={(e) => {
+              if (e.animationName === 'flipCardBottomLand') {
+                finishFlip();
+              }
+            }}
+            className="animate-flip-card-bottom absolute left-0 right-0 bottom-0 z-[11] pointer-events-none"
+            style={{
+              height: halfHeightCss,
+              transformOrigin: `50% ${-halfGap}px`,
+            }}
+          >
+            {renderBottomPlate(
+              currentText,
+              true,
+              <>
+                <div
+                  className="animate-flip-card-bottom-sheen absolute inset-0 pointer-events-none"
+                  style={{
+                    background:
+                      'linear-gradient(180deg, rgba(255,255,255,0.62) 0%, rgba(255,255,255,0.18) 55%, rgba(255,255,255,0) 100%)',
+                  }}
+                />
+                <div
+                  className="animate-flip-card-bottom-shade absolute inset-0 pointer-events-none"
+                  style={{
+                    background:
+                      'linear-gradient(180deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.28) 65%, rgba(0,0,0,0.08) 100%)',
+                  }}
+                />
+                {hasPlate && (
+                  <div
+                    className="animate-flip-card-bottom-rim absolute left-0 right-0 top-0 pointer-events-none"
+                    style={{
+                      height: '2.5px',
+                      background: visuals.isLightSurface
+                        ? 'linear-gradient(180deg, rgba(255,255,255,0.78) 0%, rgba(0,0,0,0.08) 100%)'
+                        : 'linear-gradient(180deg, rgba(255,255,255,0.34) 0%, rgba(255,255,255,0.06) 100%)',
+                    }}
+                  />
+                )}
+              </>
+            )}
+          </div>
+        )}
+
+        {/* Side Mechanical Pivot Hinges */}
+        {visuals.showSideHinges && (
+          <>
+            <div
+              className="absolute left-0 top-1/2 -translate-y-1/2 z-[20] pointer-events-none rounded-r-[2px]"
+              style={{
+                width: `${Math.max(2, Math.min(4, Math.round(height * 0.025)))}px`,
+                height: `${Math.max(6, Math.min(12, Math.round(height * 0.08)))}px`,
+                background: visuals.hingeGradient,
+              }}
+            />
+            <div
+              className="absolute right-0 top-1/2 -translate-y-1/2 z-[20] pointer-events-none rounded-l-[2px]"
+              style={{
+                width: `${Math.max(2, Math.min(4, Math.round(height * 0.025)))}px`,
+                height: `${Math.max(6, Math.min(12, Math.round(height * 0.08)))}px`,
+                background: visuals.hingeGradient,
+              }}
+            />
+          </>
+        )}
+      </div>
+    );
+  }
+
+  // Mode 1 (OFF) & Mode 2 (DIGIT): Static card plates; only the digit rotates in DIGIT mode
   return (
     <div
       className="flip-digit-perspective relative overflow-hidden flex items-center justify-center shrink-0"
@@ -412,7 +684,7 @@ const FlipCardUnit: React.FC<FlipCardUnitProps> = ({
         boxShadow: visuals.cardShadow,
       }}
     >
-      {/* Static Top Half: shows new value */}
+      {/* Static Top Half */}
       <div
         className="flip-half-top absolute inset-0 flex items-center justify-center"
         style={{ backgroundColor: visuals.topCardBg }}
@@ -420,7 +692,7 @@ const FlipCardUnit: React.FC<FlipCardUnitProps> = ({
         <span style={digitTextStyle}>{currentText}</span>
       </div>
 
-      {/* Static Bottom Half: shows previous value while flipping, else current */}
+      {/* Static Bottom Half */}
       <div
         className="flip-half-bottom absolute inset-0 flex items-center justify-center"
         style={{ backgroundColor: visuals.bottomCardBg }}
@@ -428,8 +700,8 @@ const FlipCardUnit: React.FC<FlipCardUnitProps> = ({
         <span style={digitTextStyle}>{isFlipping ? previousText : currentText}</span>
       </div>
 
-      {/* Active 3D Top Flap (folds down 0deg -> -90deg during 0%..50%) */}
-      {animateFlip && isFlipping && (
+      {/* Active Digit-Only Top Flip (0deg -> -90deg) */}
+      {isAnimated && isFlipping && (
         <div
           key={`top-${flipKey}`}
           className="animate-flip-top flip-half-top absolute inset-0 flex items-center justify-center z-10 pointer-events-none"
@@ -442,8 +714,8 @@ const FlipCardUnit: React.FC<FlipCardUnitProps> = ({
         </div>
       )}
 
-      {/* Active 3D Bottom Flap (unfolds 90deg -> 0deg during 50%..100%) */}
-      {animateFlip && isFlipping && (
+      {/* Active Digit-Only Bottom Flip (90deg -> 0deg) */}
+      {isAnimated && isFlipping && (
         <div
           key={`bot-${flipKey}`}
           onAnimationEnd={(e) => {
