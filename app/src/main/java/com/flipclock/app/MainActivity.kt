@@ -631,19 +631,20 @@ private fun FlipClockRoot(
             )
         }
 
-        // Subtle Battery & Charging badge in Bottom-Left
+        // Subtle Battery & Charging badge in Top-Right
         BatteryStatusBadge(
-            visible = settings.showBattery,
+            visible = settings.showBattery && (isLandscape || !showModeBar),
             levelPercent = batteryPercent,
             isCharging = batteryCharging,
             digitColor = Color(atmosphere.metaTextArgb),
             isLightCanvas = atmosphere.isLightCanvas,
             modifier = Modifier
-                .align(Alignment.BottomStart)
-                .navigationBarsPadding()
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .displayCutoutPadding()
                 .padding(
-                    start = if (isLandscape) 20.dp else 16.dp,
-                    bottom = if (isLandscape) 16.dp else 26.dp
+                    top = if (isLandscape) 12.dp else 10.dp,
+                    end = if (isLandscape) 20.dp else 16.dp
                 )
         )
 

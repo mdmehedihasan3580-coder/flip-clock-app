@@ -435,3 +435,63 @@ input[type="range"].flip-slider::-moz-range-thumb {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
   cursor: pointer;
 }
+
+/* About tab hero ambient & clock-tick motion */
+@keyframes aboutGlowPulse {
+  0%,
+  100% {
+    opacity: 0.62;
+    transform: translate(-50%, -50%) scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+}
+
+@keyframes aboutIconFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes aboutTickPulse {
+  0%,
+  100% {
+    transform: scaleY(0.76);
+    opacity: calc(var(--tick-base, 0.4) * 0.65);
+  }
+  40% {
+    transform: scaleY(1.12);
+    opacity: min(1, calc(var(--tick-base, 0.4) * 1.35));
+  }
+}
+
+.animate-about-glow {
+  animation: aboutGlowPulse 4.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-about-float {
+  animation: aboutIconFloat 4.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-about-tick {
+  transform-origin: center center;
+  animation: aboutTickPulse 2.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-about-glow,
+  .animate-about-float,
+  .animate-about-tick {
+    animation: none;
+  }
+}
+

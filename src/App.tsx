@@ -791,9 +791,9 @@ export default function App() {
         />
       )}
 
-      {/* Subtle Battery & Charging Status in Bottom-Left */}
+      {/* Subtle Battery & Charging Status in Top-Right */}
       <BatteryStatusBadge
-        visible={settings.showBattery}
+        visible={settings.showBattery && (isLandscape || !showModeBar)}
         levelPercent={batteryInfo?.levelPercent ?? null}
         isCharging={batteryInfo?.charging ?? false}
         digitColor={atmosphere.metaTextColor}

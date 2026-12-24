@@ -11,9 +11,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -966,34 +966,42 @@ private fun SplitHalfPlate(
         // Full-height digit container pinned to outer edge so top & bottom halves align precisely
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .requiredHeight(fullHeight)
-                .align(if (isTop) Alignment.TopCenter else Alignment.BottomCenter),
-            contentAlignment = Alignment.Center
+                .fillMaxSize()
+                .wrapContentHeight(
+                    align = if (isTop) Alignment.Top else Alignment.Bottom,
+                    unbounded = true
+                )
         ) {
-            Text(
-                text = text,
-                color = digitColor,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                softWrap = false,
-                style = TextStyle(
-                    fontFamily = visuals.fontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontStyle = visuals.fontStyle,
-                    fontSize = fontSize,
-                    lineHeight = fontSize,
-                    letterSpacing = fontSize * visuals.letterSpacingFactor,
-                    fontFeatureSettings = "tnum",
-                    platformStyle = PlatformTextStyle(includeFontPadding = false)
-                ),
+            Box(
                 modifier = Modifier
-                    .padding(horizontal = 2.dp)
-                    .graphicsLayer {
-                        translationX = fontSizePx * visuals.opticalOffsetXFactor
-                        translationY = fontSizePx * visuals.opticalOffsetYFactor
-                    }
-            )
+                    .fillMaxWidth()
+                    .height(fullHeight),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = text,
+                    color = digitColor,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false,
+                    style = TextStyle(
+                        fontFamily = visuals.fontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontStyle = visuals.fontStyle,
+                        fontSize = fontSize,
+                        lineHeight = fontSize,
+                        letterSpacing = fontSize * visuals.letterSpacingFactor,
+                        fontFeatureSettings = "tnum",
+                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                    ),
+                    modifier = Modifier
+                        .padding(horizontal = 2.dp)
+                        .graphicsLayer {
+                            translationX = fontSizePx * visuals.opticalOffsetXFactor
+                            translationY = fontSizePx * visuals.opticalOffsetYFactor
+                        }
+                )
+            }
         }
 
         // Inner hinge lip line for subtle physical plate edge

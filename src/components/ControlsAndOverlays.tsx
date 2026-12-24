@@ -312,15 +312,16 @@ export const BatteryStatusBadge: React.FC<BatteryStatusBadgeProps> = ({
   return (
     <div
       aria-label={`Battery ${levelPercent}%${isCharging ? ', charging' : ''}`}
-      className={`fixed z-20 h-8 flex items-center gap-1.5 pointer-events-none select-none transition-opacity duration-300 ${
-        isLandscape ? 'left-5' : 'left-4'
-      }`}
+      className="fixed z-20 h-8 flex items-center gap-1.5 pointer-events-none select-none transition-opacity duration-200"
       style={{
         color: accentColor,
-        opacity: isCharging || isLow ? 0.84 : 0.56,
-        bottom: isLandscape
-          ? 'calc(env(safe-area-inset-bottom, 0px) + 16px)'
-          : 'calc(env(safe-area-inset-bottom, 0px) + 26px)',
+        opacity: isCharging || isLow ? 0.86 : 0.6,
+        top: isLandscape
+          ? 'calc(env(safe-area-inset-top, 0px) + 12px)'
+          : 'calc(env(safe-area-inset-top, 0px) + 10px)',
+        right: isLandscape
+          ? 'calc(env(safe-area-inset-right, 0px) + 20px)'
+          : 'calc(env(safe-area-inset-right, 0px) + 16px)',
       }}
     >
       {isCharging ? (

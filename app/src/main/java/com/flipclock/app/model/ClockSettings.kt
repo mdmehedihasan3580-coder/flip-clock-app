@@ -347,6 +347,7 @@ fun resolveClockThemeAtmosphere(
 const val AUTHOR_NAME = "MD Mehadi Hassan"
 const val PORTFOLIO_URL = "https://the-mehedihasan.vercel.app/"
 const val GITHUB_PROFILE_URL = "https://github.com/mdmehedihasan3580-coder"
+const val SOFTWARE_HUB_URL = "https://software-release-panel.vercel.app/"
 
 fun resolveEffectiveCardStyle(
     theme: ClockTheme,
@@ -372,9 +373,9 @@ data class ClockSettings(
     val showCardBacking: Boolean = true,
     val flipAnimationEnabled: Boolean = true,
     val flipMotionMode: FlipMotionMode = FlipMotionMode.CARD,
-    val flipSoundEnabled: Boolean = true,
+    val flipSoundEnabled: Boolean = false,
     val flipSound: FlipSound = FlipSound.CLASSIC_LEAF,
-    val ambientFocusSoundEnabled: Boolean = true,
+    val ambientFocusSoundEnabled: Boolean = false,
     val ambientSound: AmbientSound = AmbientSound.SOFT_RAIN,
     val hourlyChimeEnabled: Boolean = false,
     val is24Hour: Boolean = false,
@@ -386,7 +387,7 @@ data class ClockSettings(
     val pomodoroBreakMinutes: Int = 5,
     val pomodoroBreakEnabled: Boolean = true,
     val pomodoroAutoLoop: Boolean = true,
-    val soundAlertEnabled: Boolean = true,
+    val soundAlertEnabled: Boolean = false,
     val alarmSound: AlarmSound = AlarmSound.CLASSIC_CHIME,
     val vibrationAlertEnabled: Boolean = true,
     val keepScreenOn: Boolean = true,
@@ -463,9 +464,9 @@ class SettingsRepository(context: Context) {
             showCardBacking = prefs.getBoolean("show_card_backing", theme.defaultCardBacking),
             flipAnimationEnabled = flipMotionMode != FlipMotionMode.OFF,
             flipMotionMode = flipMotionMode,
-            flipSoundEnabled = prefs.getBoolean("flip_sound", true),
+            flipSoundEnabled = prefs.getBoolean("flip_sound", false),
             flipSound = flipSound,
-            ambientFocusSoundEnabled = prefs.getBoolean("ambient_focus_sound", true),
+            ambientFocusSoundEnabled = prefs.getBoolean("ambient_focus_sound", false),
             ambientSound = ambientSound,
             hourlyChimeEnabled = prefs.getBoolean("hourly_chime", false),
             is24Hour = prefs.getBoolean("is_24_hour", false),
@@ -477,7 +478,7 @@ class SettingsRepository(context: Context) {
             pomodoroBreakMinutes = prefs.getInt("pomo_break_min", 5).coerceIn(1, 60),
             pomodoroBreakEnabled = prefs.getBoolean("pomo_break_enabled", true),
             pomodoroAutoLoop = prefs.getBoolean("pomo_auto_loop", true),
-            soundAlertEnabled = prefs.getBoolean("sound_alert", true),
+            soundAlertEnabled = prefs.getBoolean("sound_alert", false),
             alarmSound = alarmSound,
             vibrationAlertEnabled = prefs.getBoolean("vibration_alert", true),
             keepScreenOn = prefs.getBoolean("keep_screen_on", true),

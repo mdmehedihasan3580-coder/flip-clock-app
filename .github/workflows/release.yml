@@ -299,10 +299,11 @@ jobs:
             All three builds (**Android**, **iPhone / iPad**, and **Windows PC**) are attached together right here! 🎉
 
             ### ✨ What's New
-            - 🃏 **Realistic Full-Card 3D Flip Animation** — Choose between **Off**, **Digit**, and **Card** in Settings! The new **Card** mode smoothly flips the whole split-flap plate with gravity motion, soft rebound, angle-matched lighting, and synced flip sound.
-            - 🧩 **Upgraded Resizable Home Screen Widgets (Android)** — All 6 themed widgets now show crisp `10:08` previews in the widget picker & Add-to-Home prompt (no more app-logo fallback!), feature richer split-flap shading, and resize smoothly from compact `2×1` on small phones up to large tablet grids.
-            - 📱 **Mobile Safe-Area & Button Clarity** — The top mode switcher bar now clears the status bar, notch, and camera cutout properly, with sharper contrast and lifted bottom controls for comfortable one-hand use.
-            - 🎨 **Fresh Custom App Icon** — The new Flip Clock icon is now everywhere: Android, iOS, Windows, Web, and the About page.
+            - 🃏 **Realistic Full-Card 3D Flip Animation (Default: Card)** — Now set to **Card** out of the box so the whole split-flap plate flips with gravity motion, soft rebound, and angle-matched lighting. Switch anytime between **Off**, **Digit**, and **Card** in Settings.
+            - 🖤 **Clean Defaults Out of the Box** — Starts on the pure black OLED **Classic Paired** theme with all sounds **Off** by default so your desk stays distraction-free until you turn them on.
+            - 🧩 **Upgraded Resizable Home Screen Widgets (Android)** — All 6 themed widgets now show crisp `10:08` previews in the widget picker & Add-to-Home prompt, feature richer split-flap shading, and resize smoothly from compact `2×1` on small phones up to large tablet grids.
+            - 🔋 **Top-Right Battery & Charging Badge** — Cleanly moved to the upper-right corner with proper safe-area/notch clearance.
+            - 🎨 **Fresh Custom App Icon & Redesigned About Screen** — The new Flip Clock icon is now everywhere (Android, iOS, Windows, Web), paired with a compact zero-scroll bluish-cyan About page featuring animated clock ticks and a unified Software Hub, GitHub & Portfolio links card.
             - 👆 **Smooth Swipeable Settings** — Swipe left or right to glide between **Theme**, **Clock**, **Sound & Display**, and **About** (tab buttons still work too!).
             - 🌙 **Auto-Hiding Desk Controls** — Reminder and Settings buttons stay tucked away while idle and fade right in when you tap the screen.
             - 🏷️ **Auto-Synced Version** — The About screen always shows the exact version from this release tag.

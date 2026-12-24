@@ -563,6 +563,7 @@ export const APP_VERSION =
 export const AUTHOR_NAME = 'MD Mehadi Hassan';
 export const PORTFOLIO_URL = 'https://the-mehedihasan.vercel.app/';
 export const GITHUB_PROFILE_URL = 'https://github.com/mdmehedihasan3580-coder';
+export const SOFTWARE_HUB_URL = 'https://software-release-panel.vercel.app/';
 
 export function resolveEffectiveCardStyle(
   theme: ClockTheme,
@@ -632,9 +633,9 @@ export const DEFAULT_CLOCK_SETTINGS: ClockSettings = {
   showCardBacking: true,
   flipAnimationEnabled: true,
   flipMotionMode: FlipMotionMode.CARD,
-  flipSoundEnabled: true,
+  flipSoundEnabled: false,
   flipSound: FlipSound.CLASSIC_LEAF,
-  ambientFocusSoundEnabled: true,
+  ambientFocusSoundEnabled: false,
   ambientSound: AmbientSound.SOFT_RAIN,
   hourlyChimeEnabled: false,
   is24Hour: false,
@@ -646,7 +647,7 @@ export const DEFAULT_CLOCK_SETTINGS: ClockSettings = {
   pomodoroBreakMinutes: 5,
   pomodoroBreakEnabled: true,
   pomodoroAutoLoop: true,
-  soundAlertEnabled: true,
+  soundAlertEnabled: false,
   alarmSound: AlarmSound.CLASSIC_CHIME,
   vibrationAlertEnabled: true,
   keepScreenOn: true,

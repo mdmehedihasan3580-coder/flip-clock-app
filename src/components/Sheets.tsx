@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   AlarmClock,
+  ArrowUpRight,
   BatteryCharging,
   Bell,
   Calendar,
@@ -10,7 +11,7 @@ import {
   ChevronRight,
   Clock,
   CloudRain,
-  ExternalLink,
+  Download,
   Globe,
   Hash,
   LayoutGrid,
@@ -49,6 +50,7 @@ import {
   GITHUB_PROFILE_URL,
   ORIENTATION_MODES,
   PORTFOLIO_URL,
+  SOFTWARE_HUB_URL,
   getClockFontMeta,
   getFlipCardStyleMeta,
   hexToRgb,
@@ -339,6 +341,323 @@ interface SettingsSheetProps {
 const TABS = ['Theme', 'Clock', 'Sound & Display', 'About'] as const;
 
 type SoundPickerType = 'flip' | 'ambient' | 'alarm';
+
+const TICK_HEIGHTS = [10, 18, 12, 12, 22, 12, 12, 18, 12, 12, 24] as const;
+
+const ClockTickDivider: React.FC<{ side: 'left' | 'right' }> = ({ side }) => (
+  <div
+    aria-hidden="true"
+    className={`flex items-center gap-[4px] sm:gap-[6px] shrink-0 ${side === 'right' ? 'flex-row-reverse' : ''}`}
+  >
+    {TICK_HEIGHTS.map((h, idx) => {
+      const baseOpacity = 0.18 + (idx / (TICK_HEIGHTS.length - 1)) * 0.58;
+      // Ripple outward smoothly from the logo (index 10 -> 0)
+      const delayMs = (TICK_HEIGHTS.length - 1 - idx) * 110;
+      return (
+        <span
+          key={idx}
+          className="w-[1.5px] rounded-full bg-[#26C6DA] animate-about-tick"
+          style={{
+            height: `${h}px`,
+            opacity: baseOpacity,
+            ['--tick-base' as string]: baseOpacity.toFixed(2),
+            animationDelay: `${delayMs}ms`,
+          }}
+        />
+      );
+    })}
+  </div>
+);
+
+const AboutTabPanel: React.FC = () => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [panelHeight, setPanelHeight] = useState<number>(480);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const update = () => {
+      const h = el.clientHeight;
+      if (h > 0) setPanelHeight(h);
+    };
+    update();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const isCompact = panelHeight < 340;
+  const isMedium = panelHeight >= 340 && panelHeight < 440;
+
+  if (isCompact) {
+    return (
+      <div
+        ref={containerRef}
+        className="w-full h-full shrink-0 snap-start snap-always overflow-hidden px-5 py-3 flex flex-col gap-2.5"
+      >
+        <div className="flex-1 min-h-0 rounded-[20px] bg-[#161B20] border border-white/10 px-4 flex items-center justify-between gap-3 relative overflow-hidden">
+          <div
+            aria-hidden="true"
+            className="absolute left-12 top-1/2 w-36 h-36 rounded-full bg-[#00ACC1]/18 blur-2xl pointer-events-none animate-about-glow"
+          />
+          <div className="relative flex items-center gap-3 min-w-0">
+            <div className="w-12 h-12 rounded-[14px] bg-white overflow-hidden shrink-0 shadow-[0_8px_20px_rgba(0,0,0,0.45)] animate-about-float">
+              <img
+                src="./app-icon.svg"
+                alt="Flip Clock Icon"
+                draggable={false}
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="text-[18px] font-bold text-white tracking-tight truncate">
+                  Flip Clock
+                </span>
+                <span className="px-2 py-[2px] rounded-full bg-[#0D2E36] text-[#4DD0E1] text-[10.5px] font-semibold tabular-nums shrink-0">
+                  v{APP_VERSION}
+                </span>
+              </div>
+              <div className="text-[11.5px] text-[#9CA3AF] truncate mt-0.5">
+                Clock · Pomodoro · Stopwatch
+              </div>
+            </div>
+          </div>
+          <div className="relative text-right shrink-0 pl-2">
+            <div className="text-[10px] text-[#8E989F]">Developer</div>
+            <div className="text-[12px] font-semibold text-white truncate max-w-[140px]">
+              {AUTHOR_NAME}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex-1 min-h-0 flex items-stretch gap-2.5">
+          <a
+            href={SOFTWARE_HUB_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            draggable={false}
+            className="flex-[1.45] min-w-0 rounded-[18px] bg-[#0D2228] hover:bg-[#122D35] border border-[#26C6DA]/30 px-3.5 py-2.5 flex flex-col justify-between transition-colors cursor-pointer group"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="w-8 h-8 rounded-[10px] bg-[#26C6DA] text-[#041C21] flex items-center justify-center shrink-0">
+                <Download className="w-4 h-4" strokeWidth={2.4} />
+              </div>
+              <ArrowUpRight className="w-4 h-4 text-[#4DD0E1] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[13px] font-semibold text-white truncate">Software Hub</div>
+              <div className="text-[10.5px] text-[#94BAC2] truncate">Apps &amp; PC (.exe)</div>
+            </div>
+          </a>
+
+          <a
+            href={GITHUB_PROFILE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            draggable={false}
+            className="flex-1 min-w-0 rounded-[18px] bg-[#1A1E20] hover:bg-[#22272A] border border-white/10 px-3 py-2.5 flex flex-col justify-between transition-colors cursor-pointer group"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="w-8 h-8 rounded-[10px] bg-[#2D3439] text-white flex items-center justify-center shrink-0">
+                <svg viewBox="0 0 24 24" className="w-[17px] h-[17px] fill-current" aria-hidden="true">
+                  <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.11.78-.25.78-.55 0-.27-.01-1.17-.02-2.12-3.2.69-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.67.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+                </svg>
+              </div>
+              <ArrowUpRight className="w-4 h-4 text-[#8E989F] group-hover:text-white transition-colors shrink-0" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[13px] font-semibold text-white truncate">GitHub</div>
+              <div className="text-[10.5px] text-[#8E989F] truncate">Releases</div>
+            </div>
+          </a>
+
+          <a
+            href={PORTFOLIO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            draggable={false}
+            className="flex-1 min-w-0 rounded-[18px] bg-[#1A1E20] hover:bg-[#22272A] border border-white/10 px-3 py-2.5 flex flex-col justify-between transition-colors cursor-pointer group"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="w-8 h-8 rounded-[10px] bg-[#253238] text-[#9BE8FF] flex items-center justify-center shrink-0">
+                <Globe className="w-[17px] h-[17px]" />
+              </div>
+              <ArrowUpRight className="w-4 h-4 text-[#8E989F] group-hover:text-white transition-colors shrink-0" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[13px] font-semibold text-white truncate">Portfolio</div>
+              <div className="text-[10.5px] text-[#8E989F] truncate">Projects</div>
+            </div>
+          </a>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      className="w-full h-full shrink-0 snap-start snap-always overflow-hidden px-5 py-3.5 flex flex-col gap-3"
+    >
+      {/* Generous Open Hero Zone (Ready for ambient clock-tick + floating logo animation) */}
+      <div className="flex-1 min-h-0 flex flex-col items-center justify-center relative">
+        <div
+          aria-hidden="true"
+          className="absolute left-1/2 top-[45%] w-[280px] h-[160px] rounded-full bg-[#00ACC1]/20 blur-3xl pointer-events-none animate-about-glow"
+        />
+        <div className="relative w-full flex items-center justify-center gap-2.5 sm:gap-4 min-w-0">
+          <ClockTickDivider side="left" />
+          <div
+            className={`${
+              isMedium ? 'w-[64px] h-[64px] rounded-[17px]' : 'w-[76px] h-[76px] rounded-[20px]'
+            } bg-white overflow-hidden shrink-0 shadow-[0_12px_32px_rgba(0,0,0,0.48)] animate-about-float`}
+          >
+            <img
+              src="./app-icon.svg"
+              alt="Flip Clock Icon"
+              draggable={false}
+              className="w-full h-full object-cover"
+            />
+          </div>
+          <ClockTickDivider side="right" />
+        </div>
+        <div
+          className={`relative ${
+            isMedium ? 'text-[22px] mt-2.5' : 'text-[25px] mt-3'
+          } font-bold text-white tracking-tight leading-tight`}
+        >
+          Flip Clock
+        </div>
+        <div className="relative text-[12.5px] text-[#9CA3AF] mt-1">
+          Clock · Pomodoro · Stopwatch
+        </div>
+      </div>
+
+      {/* Developer & Version Card */}
+      <div className="shrink-0 w-full rounded-[18px] bg-[#1A1E20] border border-white/10 overflow-hidden">
+        <div
+          className={`px-4 ${
+            isMedium ? 'py-2' : 'py-2.5'
+          } flex items-center justify-between gap-3`}
+        >
+          <span className="text-[13px] text-[#9CA3AF]">Developer</span>
+          <span className="text-[13.5px] font-semibold text-white truncate">
+            {AUTHOR_NAME}
+          </span>
+        </div>
+        <div className="h-px bg-white/8 mx-4" />
+        <div
+          className={`px-4 ${
+            isMedium ? 'py-2' : 'py-2.5'
+          } flex items-center justify-between gap-3`}
+        >
+          <span className="text-[13px] text-[#9CA3AF]">Version</span>
+          <span className="px-3 py-[2px] rounded-full bg-[#0D2E36] text-[#4DD0E1] text-[12px] font-semibold tabular-nums">
+            v{APP_VERSION}
+          </span>
+        </div>
+      </div>
+
+      {/* Unified Links Card: Software Hub, GitHub & Portfolio */}
+      <div className="shrink-0 w-full rounded-[20px] bg-[#1A1E20] border border-white/10 overflow-hidden">
+        <a
+          href={SOFTWARE_HUB_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          draggable={false}
+          className={`px-3.5 ${
+            isMedium ? 'py-2.5' : 'py-3'
+          } flex items-center justify-between gap-3 bg-[#0D2228]/75 hover:bg-[#122D35] transition-colors cursor-pointer group`}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className={`${
+                isMedium ? 'w-9 h-9 rounded-[10px]' : 'w-10 h-10 rounded-[11px]'
+              } bg-[#26C6DA] text-[#041C21] flex items-center justify-center shrink-0`}
+            >
+              <Download className="w-[19px] h-[19px]" strokeWidth={2.2} />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[14.5px] font-semibold text-white leading-snug truncate">
+                Software Hub
+              </div>
+              <div className="text-[11.5px] text-[#94BAC2] truncate">
+                Mobile apps &amp; PC software (.exe)
+              </div>
+            </div>
+          </div>
+          <ArrowUpRight className="w-[18px] h-[18px] text-[#4DD0E1] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0 mr-0.5" />
+        </a>
+
+        <div className="h-px bg-white/8 mx-4" />
+
+        <a
+          href={GITHUB_PROFILE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          draggable={false}
+          className={`px-3.5 ${
+            isMedium ? 'py-2.5' : 'py-3'
+          } flex items-center justify-between gap-3 hover:bg-white/[0.04] transition-colors cursor-pointer group`}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className={`${
+                isMedium ? 'w-9 h-9 rounded-[10px]' : 'w-10 h-10 rounded-[11px]'
+              } bg-[#2D3439] text-white flex items-center justify-center shrink-0`}
+            >
+              <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current" aria-hidden="true">
+                <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.11.78-.25.78-.55 0-.27-.01-1.17-.02-2.12-3.2.69-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.67.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+              </svg>
+            </div>
+            <div className="min-w-0">
+              <div className="text-[14.5px] font-semibold text-white leading-snug truncate">
+                GitHub
+              </div>
+              <div className="text-[11.5px] text-[#8E989F] truncate">
+                Source code and releases
+              </div>
+            </div>
+          </div>
+          <ArrowUpRight className="w-[18px] h-[18px] text-[#8E989F] group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0 mr-0.5" />
+        </a>
+
+        <div className="h-px bg-white/8 mx-4" />
+
+        <a
+          href={PORTFOLIO_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          draggable={false}
+          className={`px-3.5 ${
+            isMedium ? 'py-2.5' : 'py-3'
+          } flex items-center justify-between gap-3 hover:bg-white/[0.04] transition-colors cursor-pointer group`}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className={`${
+                isMedium ? 'w-9 h-9 rounded-[10px]' : 'w-10 h-10 rounded-[11px]'
+              } bg-[#253238] text-[#9BE8FF] flex items-center justify-center shrink-0`}
+            >
+              <Globe className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[14.5px] font-semibold text-white leading-snug truncate">
+                Portfolio
+              </div>
+              <div className="text-[11.5px] text-[#8E989F] truncate">
+                Projects and profile
+              </div>
+            </div>
+          </div>
+          <ArrowUpRight className="w-[18px] h-[18px] text-[#8E989F] group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0 mr-0.5" />
+        </a>
+      </div>
+    </div>
+  );
+};
 
 export const SettingsSheet: React.FC<SettingsSheetProps> = ({
   settings,
@@ -1255,86 +1574,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
           </InsetGroupCard>
           </div>
 
-          <div className="w-full h-full shrink-0 snap-start snap-always overflow-y-auto overflow-x-hidden apple-scroll px-5 py-4 space-y-4">
-          <div className="w-full rounded-2xl bg-[#202023] border border-white/8 p-5 flex flex-col items-center text-center gap-2.5">
-            <div className="w-[68px] h-[68px] rounded-[16px] border border-white/16 flex items-center justify-center overflow-hidden shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
-              <img
-                src="./app-icon.png"
-                alt="Flip Clock Icon"
-                draggable={false}
-                className="w-full h-full object-cover"
-              />
-            </div>
-            <div>
-              <div className="text-[17px] font-semibold text-white tracking-tight">Flip Clock</div>
-              <div className="text-[12px] text-[#98989E]">
-                Clock · Pomodoro · Stopwatch
-              </div>
-            </div>
-          </div>
-
-          <SectionLabel text="App Information" />
-          <InsetGroupCard>
-            <div className="px-3.5 py-3 flex items-center justify-between gap-3">
-              <span className="text-[14px] font-medium text-white">App Version</span>
-              <span className="text-[13px] font-semibold text-[#00ACC1] tabular-nums shrink-0">
-                v{APP_VERSION}
-              </span>
-            </div>
-            <InsetDivider />
-            <div className="px-3.5 py-3 flex items-center justify-between">
-              <span className="text-[14px] font-medium text-white">Developed By</span>
-              <span className="text-[13px] font-semibold text-[#E5E5EA]">{AUTHOR_NAME}</span>
-            </div>
-          </InsetGroupCard>
-
-          <SectionLabel text="Developer Profile" />
-          <div className="space-y-2.5">
-            <a
-              href={GITHUB_PROFILE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              draggable={false}
-              className="w-full rounded-2xl bg-[#24292F] hover:bg-[#2D333B] border border-white/14 px-4 py-3.5 flex items-center justify-between transition-colors cursor-pointer group"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-white text-[#161618] flex items-center justify-center shrink-0">
-                  <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current" aria-hidden="true">
-                    <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.11.78-.25.78-.55 0-.27-.01-1.17-.02-2.12-3.2.69-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.67.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
-                  </svg>
-                </div>
-                <div className="min-w-0">
-                  <div className="text-[14px] font-semibold text-white">GitHub</div>
-                  <div className="text-[11px] text-[#8E8E93] truncate">
-                    github.com/mdmehedihasan3580-coder
-                  </div>
-                </div>
-              </div>
-              <ExternalLink className="w-4 h-4 text-[#8E8E93] group-hover:text-white transition-colors shrink-0" />
-            </a>
-
-            <a
-              href={PORTFOLIO_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              draggable={false}
-              className="w-full rounded-2xl bg-[#1A262B] hover:bg-[#213138] border border-[#00ACC1]/30 px-4 py-3.5 flex items-center justify-between transition-colors cursor-pointer group"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-[#00ACC1] text-black flex items-center justify-center shrink-0">
-                  <Globe className="w-5 h-5" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-[14px] font-semibold text-white">Portfolio Website</div>
-                  <div className="text-[11px] text-[#8E8E93] truncate">
-                    the-mehedihasan.vercel.app
-                  </div>
-                </div>
-              </div>
-              <ExternalLink className="w-4 h-4 text-[#8E8E93] group-hover:text-white transition-colors shrink-0" />
-            </a>
-          </div>
-          </div>
+          <AboutTabPanel />
         </div>
       </div>
     </ApplePopupDialog>

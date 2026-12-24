@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<title>Flip Clock — 12</title>
+<rect width="1024" height="1024" fill="#fff"/>
+<g transform="translate(512 512) scale(1.12) translate(-512 -512)">
+<g id="panels" fill="#0B1C39">
+<rect x="156" y="304" width="346" height="416" rx="54"/>
+<rect x="522" y="304" width="346" height="416" rx="54"/>
+</g>
+<g id="digits" fill="#fff">
+<path d="M255 417 337 368H386V656H317V447L255 482Z"/>
+<path d="M588 459C588 401 631 364 695 364C756 364 798 398 798 451C798 489 778 515 744 545L683 598H803V656H587V607L697 507C721 485 731 471 731 453C731 433 716 420 693 420C668 420 652 435 652 459Z"/>
+</g>
+<g id="split" fill="#fff">
+<path d="M150 506H874V518H150Z"/>
+<rect x="130" y="477" width="58" height="70" rx="17"/>
+<rect x="836" y="477" width="58" height="70" rx="17"/>
+<rect x="486" y="477" width="52" height="70" rx="17"/>
+</g>
+<g id="hinges" fill="#FF710B">
+<rect x="146" y="485" width="32" height="54" rx="15"/>
+<rect x="496" y="485" width="32" height="54" rx="15"/>
+<rect x="846" y="485" width="32" height="54" rx="15"/>
+</g>
+</g>
+</svg>

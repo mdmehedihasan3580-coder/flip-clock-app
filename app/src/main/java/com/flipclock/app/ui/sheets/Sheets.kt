@@ -2,9 +2,15 @@ package com.flipclock.app.ui.sheets
 
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -12,6 +18,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -33,8 +40,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.ArrowOutward
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.BrightnessMedium
 import androidx.compose.material.icons.rounded.CalendarToday
@@ -43,6 +50,7 @@ import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Language
@@ -112,6 +120,7 @@ import com.flipclock.app.model.FlipSound
 import com.flipclock.app.model.GITHUB_PROFILE_URL
 import com.flipclock.app.model.OrientationMode
 import com.flipclock.app.model.PORTFOLIO_URL
+import com.flipclock.app.model.SOFTWARE_HUB_URL
 import com.flipclock.app.model.resolveClockThemeAtmosphere
 import com.flipclock.app.model.resolveEffectiveCardStyle
 import com.flipclock.app.ui.components.FlipColonDots
@@ -510,7 +519,6 @@ fun SettingsSheet(
     var showRgbFineTune by remember { mutableStateOf(false) }
     var activeSoundPicker by remember { mutableStateOf<SoundPickerType?>(null) }
     val currentColor = Color(settings.digitColorArgb)
-    val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
     val appVersion = remember(context) {
         runCatching {
@@ -581,14 +589,22 @@ fun SettingsSheet(
             modifier = Modifier.fillMaxSize(),
             verticalAlignment = Alignment.Top
         ) { tab ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                when (tab) {
+            if (tab == 3) {
+                AboutTabContent(
+                    appVersion = appVersion,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 20.dp, vertical = 16.dp)
+                )
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    when (tab) {
                     0 -> {
                         val previewAtm = resolveClockThemeAtmosphere(
                             settings.clockTheme,
@@ -1306,183 +1322,8 @@ fun SettingsSheet(
                         }
                     }
 
-                    else -> {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(Color(0xFF202023))
-                                .border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(16.dp))
-                                .padding(18.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(68.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .border(1.dp, Color(0x28FFFFFF), RoundedCornerShape(16.dp)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Image(
-                                    painter = painterResource(id = R.drawable.ic_about_icon),
-                                    contentDescription = "Flip Clock Icon",
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    text = "Flip Clock",
-                                    fontSize = 17.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = Color.White
-                                )
-                                Text(
-                                    text = "Clock · Pomodoro · Stopwatch",
-                                    fontSize = 12.sp,
-                                    color = Color(0xFF98989E)
-                                )
-                            }
-                        }
-
-                        SectionLabel("App Information")
-                        InsetGroupCard {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text("App Version", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color.White)
-                                Text("v$appVersion", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF00ACC1))
-                            }
-                            InsetDivider()
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text("Developed By", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color.White)
-                                Text(AUTHOR_NAME, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFE5E5EA))
-                            }
-                        }
-
-                        SectionLabel("Developer Profile")
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(Color(0xFF24292F))
-                                    .border(1.dp, Color(0x24FFFFFF), RoundedCornerShape(16.dp))
-                                    .clickable {
-                                        runCatching { uriHandler.openUri(GITHUB_PROFILE_URL) }
-                                    }
-                                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(36.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(Color.White),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Code,
-                                            contentDescription = "GitHub",
-                                            tint = Color(0xFF161618),
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                    Column {
-                                        Text(
-                                            text = "GitHub",
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = Color.White
-                                        )
-                                        Text(
-                                            text = "github.com/mdmehedihasan3580-coder",
-                                            fontSize = 11.sp,
-                                            color = Color(0xFF8E8E93),
-                                            maxLines = 1
-                                        )
-                                    }
-                                }
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                                    contentDescription = "Open GitHub",
-                                    tint = Color(0xFF8E8E93),
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(Color(0xFF1A262B))
-                                    .border(1.dp, Color(0x4D00ACC1), RoundedCornerShape(16.dp))
-                                    .clickable {
-                                        runCatching { uriHandler.openUri(PORTFOLIO_URL) }
-                                    }
-                                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(36.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(Color(0xFF00ACC1)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Language,
-                                            contentDescription = "Portfolio Website",
-                                            tint = Color.Black,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                    Column {
-                                        Text(
-                                            text = "Portfolio Website",
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = Color.White
-                                        )
-                                        Text(
-                                            text = "the-mehedihasan.vercel.app",
-                                            fontSize = 11.sp,
-                                            color = Color(0xFF8E8E93),
-                                            maxLines = 1
-                                        )
-                                    }
-                                }
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                                    contentDescription = "Open Portfolio",
-                                    tint = Color(0xFF8E8E93),
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                    }
+                    else -> Unit
+                }
                 }
             }
         }
@@ -1530,6 +1371,661 @@ fun SettingsSheet(
             },
             onDismiss = { activeSoundPicker = null }
         )
+    }
+}
+
+@Composable
+private fun ClockTickDivider(reverse: Boolean, phase: Float) {
+    val heights = listOf(10, 18, 12, 12, 22, 12, 12, 18, 12, 12, 24)
+    val ordered = if (reverse) heights.reversed() else heights
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ordered.forEachIndexed { idx, h ->
+            val distanceFromLogo = if (reverse) idx else (ordered.lastIndex - idx)
+            val baseAlpha = 0.18f + (1f - distanceFromLogo.toFloat() / ordered.lastIndex.toFloat()) * 0.58f
+            val waveOffset = (phase - distanceFromLogo * 0.08f).mod(1f)
+            val pulse = kotlin.math.sin(waveOffset * Math.PI * 2.0).toFloat().coerceAtLeast(0f)
+            val alpha = (baseAlpha * (0.68f + pulse * 0.62f)).coerceIn(0.10f, 0.95f)
+            val scaleY = 0.80f + pulse * 0.30f
+            Box(
+                modifier = Modifier
+                    .width(1.5.dp)
+                    .height(h.dp)
+                    .graphicsLayer { this.scaleY = scaleY }
+                    .clip(CircleShape)
+                    .background(Color(0xFF26C6DA).copy(alpha = alpha))
+            )
+        }
+    }
+}
+
+@Composable
+private fun AboutTabContent(
+    appVersion: String,
+    modifier: Modifier = Modifier
+) {
+    val uriHandler = LocalUriHandler.current
+    val density = LocalDensity.current
+    val infiniteTransition = rememberInfiniteTransition(label = "aboutHero")
+    val tickPhase by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2800, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "tickPhase"
+    )
+    val glowScale by infiniteTransition.animateFloat(
+        initialValue = 0.94f,
+        targetValue = 1.08f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 4200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "glowScale"
+    )
+    val floatY by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = -3f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 4200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "floatY"
+    )
+
+    BoxWithConstraints(modifier = modifier) {
+        val isCompact = maxHeight < 330.dp
+        val isMedium = maxHeight in 330.dp..440.dp
+
+        if (isCompact) {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(Color(0xFF161B20))
+                        .border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(20.dp))
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .graphicsLayer {
+                                    translationY = with(density) { floatY.dp.toPx() }
+                                }
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Color.White),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.ic_about_icon),
+                                contentDescription = "Flip Clock Icon",
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "Flip Clock",
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White,
+                                    maxLines = 1
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .background(Color(0xFF0D2E36))
+                                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        text = "v$appVersion",
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color(0xFF4DD0E1),
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                            Text(
+                                text = "Clock · Pomodoro · Stopwatch",
+                                fontSize = 11.5.sp,
+                                color = Color(0xFF9CA3AF),
+                                maxLines = 1
+                            )
+                        }
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            text = "Developer",
+                            fontSize = 10.sp,
+                            color = Color(0xFF8E989F)
+                        )
+                        Text(
+                            text = AUTHOR_NAME,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White,
+                            maxLines = 1
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1.45f)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(Color(0xFF0D2228))
+                            .border(1.dp, Color(0x4D26C6DA), RoundedCornerShape(18.dp))
+                            .clickable {
+                                runCatching { uriHandler.openUri(SOFTWARE_HUB_URL) }
+                            }
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color(0xFF26C6DA)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Download,
+                                    contentDescription = "Software Hub",
+                                    tint = Color(0xFF041C21),
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Rounded.ArrowOutward,
+                                contentDescription = "Open Software Hub",
+                                tint = Color(0xFF4DD0E1),
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                        Column {
+                            Text(
+                                text = "Software Hub",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color.White,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = "Apps & PC (.exe)",
+                                fontSize = 10.5.sp,
+                                color = Color(0xFF94BAC2),
+                                maxLines = 1
+                            )
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(Color(0xFF1A1E20))
+                            .border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(18.dp))
+                            .clickable {
+                                runCatching { uriHandler.openUri(GITHUB_PROFILE_URL) }
+                            }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color(0xFF2D3439)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Code,
+                                    contentDescription = "GitHub",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Rounded.ArrowOutward,
+                                contentDescription = "Open GitHub",
+                                tint = Color(0xFF8E989F),
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                        Column {
+                            Text(
+                                text = "GitHub",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color.White,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = "Releases",
+                                fontSize = 10.5.sp,
+                                color = Color(0xFF8E989F),
+                                maxLines = 1
+                            )
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(Color(0xFF1A1E20))
+                            .border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(18.dp))
+                            .clickable {
+                                runCatching { uriHandler.openUri(PORTFOLIO_URL) }
+                            }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color(0xFF253238)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Language,
+                                    contentDescription = "Portfolio",
+                                    tint = Color(0xFF9BE8FF),
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Rounded.ArrowOutward,
+                                contentDescription = "Open Portfolio",
+                                tint = Color(0xFF8E989F),
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                        Column {
+                            Text(
+                                text = "Portfolio",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color.White,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = "Projects",
+                                fontSize = 10.5.sp,
+                                color = Color(0xFF8E989F),
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
+        } else {
+            val iconSize = if (isMedium) 64.dp else 76.dp
+            val rowVertPad = if (isMedium) 9.dp else 11.dp
+            val linkIconSize = if (isMedium) 36.dp else 40.dp
+
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(if (isMedium) 10.dp else 12.dp)
+            ) {
+                // Generous Open Hero Zone (ready for ambient clock-tick + floating logo animation)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(290.dp)
+                            .height(160.dp)
+                            .graphicsLayer {
+                                scaleX = glowScale
+                                scaleY = glowScale
+                                alpha = 0.65f + (glowScale - 0.94f) / 0.14f * 0.35f
+                            }
+                            .background(
+                                Brush.radialGradient(
+                                    listOf(Color(0x3300ACC1), Color.Transparent)
+                                )
+                            )
+                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            ClockTickDivider(reverse = false, phase = tickPhase)
+                            Box(
+                                modifier = Modifier
+                                    .size(iconSize)
+                                    .graphicsLayer {
+                                        translationY = with(density) { floatY.dp.toPx() }
+                                    }
+                                    .clip(RoundedCornerShape(if (isMedium) 17.dp else 20.dp))
+                                    .background(Color.White),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.ic_about_icon),
+                                    contentDescription = "Flip Clock Icon",
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                            ClockTickDivider(reverse = true, phase = tickPhase)
+                        }
+                        Spacer(modifier = Modifier.height(if (isMedium) 10.dp else 12.dp))
+                        Text(
+                            text = "Flip Clock",
+                            fontSize = if (isMedium) 22.sp else 25.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            maxLines = 1
+                        )
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Text(
+                            text = "Clock · Pomodoro · Stopwatch",
+                            fontSize = 12.5.sp,
+                            color = Color(0xFF9CA3AF),
+                            maxLines = 1
+                        )
+                    }
+                }
+
+                // Developer & Version Card
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(Color(0xFF1A1E20))
+                        .border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(18.dp))
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = if (isMedium) 8.dp else 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Developer",
+                            fontSize = 13.sp,
+                            color = Color(0xFF9CA3AF)
+                        )
+                        Text(
+                            text = AUTHOR_NAME,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White,
+                            maxLines = 1
+                        )
+                    }
+                    HorizontalDivider(
+                        color = Color(0x14FFFFFF),
+                        thickness = 1.dp,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = if (isMedium) 8.dp else 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Version",
+                            fontSize = 13.sp,
+                            color = Color(0xFF9CA3AF)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(Color(0xFF0D2E36))
+                                .padding(horizontal = 12.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = "v$appVersion",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFF4DD0E1),
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+
+                // Unified Links Card: Software Hub, GitHub & Portfolio
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(Color(0xFF1A1E20))
+                        .border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(20.dp))
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0xBF0D2228))
+                            .clickable {
+                                runCatching { uriHandler.openUri(SOFTWARE_HUB_URL) }
+                            }
+                            .padding(horizontal = 14.dp, vertical = rowVertPad),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(linkIconSize)
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(Color(0xFF26C6DA)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Download,
+                                    contentDescription = "Software Hub",
+                                    tint = Color(0xFF041C21),
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Software Hub",
+                                    fontSize = 14.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color.White,
+                                    maxLines = 1
+                                )
+                                Text(
+                                    text = "Mobile apps & PC software (.exe)",
+                                    fontSize = 11.5.sp,
+                                    color = Color(0xFF94BAC2),
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                        Icon(
+                            imageVector = Icons.Rounded.ArrowOutward,
+                            contentDescription = "Open Software Hub",
+                            tint = Color(0xFF4DD0E1),
+                            modifier = Modifier
+                                .padding(start = 8.dp)
+                                .size(18.dp)
+                        )
+                    }
+                    HorizontalDivider(
+                        color = Color(0x14FFFFFF),
+                        thickness = 1.dp,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                runCatching { uriHandler.openUri(GITHUB_PROFILE_URL) }
+                            }
+                            .padding(horizontal = 14.dp, vertical = rowVertPad),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(linkIconSize)
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(Color(0xFF2D3439)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Code,
+                                    contentDescription = "GitHub",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "GitHub",
+                                    fontSize = 14.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color.White,
+                                    maxLines = 1
+                                )
+                                Text(
+                                    text = "Source code and releases",
+                                    fontSize = 11.5.sp,
+                                    color = Color(0xFF8E989F),
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                        Icon(
+                            imageVector = Icons.Rounded.ArrowOutward,
+                            contentDescription = "Open GitHub",
+                            tint = Color(0xFF8E989F),
+                            modifier = Modifier
+                                .padding(start = 8.dp)
+                                .size(18.dp)
+                        )
+                    }
+                    HorizontalDivider(
+                        color = Color(0x14FFFFFF),
+                        thickness = 1.dp,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                runCatching { uriHandler.openUri(PORTFOLIO_URL) }
+                            }
+                            .padding(horizontal = 14.dp, vertical = rowVertPad),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(linkIconSize)
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(Color(0xFF253238)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Language,
+                                    contentDescription = "Portfolio",
+                                    tint = Color(0xFF9BE8FF),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Portfolio",
+                                    fontSize = 14.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color.White,
+                                    maxLines = 1
+                                )
+                                Text(
+                                    text = "Projects and profile",
+                                    fontSize = 11.5.sp,
+                                    color = Color(0xFF8E989F),
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                        Icon(
+                            imageVector = Icons.Rounded.ArrowOutward,
+                            contentDescription = "Open Portfolio",
+                            tint = Color(0xFF8E989F),
+                            modifier = Modifier
+                                .padding(start = 8.dp)
+                                .size(18.dp)
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
